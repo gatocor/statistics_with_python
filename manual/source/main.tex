@@ -1,0 +1,114 @@
+% Statistics with Python -- course manual
+% Compile with XeLaTeX (Overleaf: Menu > Compiler > XeLaTeX), e.g. latexmk -xelatex main.tex
+\documentclass[11pt,a4paper,oneside,openany]{book}
+\usepackage{coursebook}
+
+\newcommand{\manualtitle}{Statistics with Python}
+\newcommand{\manualsubtitle}{A practical course in data analysis for the life sciences}
+\newcommand{\manualauthor}{Gabriel Torregrosa Cortés}
+\newcommand{\manualaffil}{Department of Medicine and Life Sciences (MELIS), Universitat Pompeu Fabra}
+\newcommand{\manualversion}{Version 1.0 -- December 2026}
+\newcommand{\manualdoi}{10.5281/zenodo.25170799}   % Zenodo concept DOI (all versions)
+\newcommand{\manualrepo}{https://github.com/gatocor/statistics_with_python}
+\shorttitle{\manualtitle}
+
+\hypersetup{pdftitle={\manualtitle},pdfauthor={\manualauthor},pdfsubject={\manualsubtitle}}
+
+\begin{document}
+\frontmatter
+% ---------------- Title page ----------------
+\begin{titlepage}
+  \newgeometry{margin=2.6cm}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[accent] (current page.north west) rectangle ([yshift=-7.2cm]current page.north east);
+  \end{tikzpicture}
+  \vspace*{0.4cm}
+  {\color{white}\sffamily\bfseries\fontsize{34}{40}\selectfont \manualtitle\par}
+  \vspace{0.5cm}
+  {\color{white}\sffamily\Large \manualsubtitle\par}
+  \vspace{3.4cm}
+  \begin{center}
+  \begin{tikzpicture}[scale=1.15]
+    \fill[accent!25,domain=-1:1,samples=60] (-1,0) -- plot (\x,{3*exp(-\x*\x/0.8)}) -- (1,0) -- cycle;
+    \fill[accent!55,domain=1.6:3.2,samples=40] (1.6,0) -- plot (\x,{3*exp(-\x*\x/0.8)}) -- (3.2,0) -- cycle;
+    \draw[accent,line width=1.4pt,domain=-3.2:3.2,samples=120] plot (\x,{3*exp(-\x*\x/0.8)});
+    \draw[gray,line width=0.6pt] (-3.4,0) -- (3.4,0);
+    \foreach \x/\y in {-2.6/0.35,-2.1/0.9,-1.5/1.5,-0.9/2.3,-0.4/2.7,0.3/2.8,0.8/2.4,1.3/1.7,1.9/1.0,2.5/0.45}
+      \fill[accent!80!black] (\x,\y) circle (1.6pt);
+  \end{tikzpicture}
+  \end{center}
+  \vfill
+  {\sffamily\LARGE\bfseries \manualauthor\par}
+  \vspace{0.2cm}
+  {\sffamily\large \manualaffil\par}
+  \vspace{0.8cm}
+  {\sffamily\normalsize \manualversion\par}
+  {\sffamily\normalsize DOI: \href{https://doi.org/\manualdoi}{\manualdoi}\par}
+  \restoregeometry
+\end{titlepage}
+
+% ---------------- Copyright page ----------------
+\thispagestyle{empty}
+\vspace*{\fill}
+{\small
+\textbf{\manualtitle}\\
+\manualsubtitle\\[6pt]
+\copyright{} 2026 \manualauthor\\[6pt]
+\manualversion\\
+DOI: \href{https://doi.org/\manualdoi}{\manualdoi}\\
+Course materials (notebooks, data and solutions): \url{\manualrepo}\\[10pt]
+This work is licensed under a Creative Commons Attribution 4.0 International License (CC BY 4.0). To view a copy of this licence, visit \url{https://creativecommons.org/licenses/by/4.0/}.\\[4pt]
+The source code in this manual and in the accompanying repository may be reused under the terms of the MIT licence.\\[10pt]
+\textbf{How to cite this manual}\\
+\manualauthor{} (2026). \emph{\manualtitle: \manualsubtitle}. \manualversion. Zenodo. \url{https://doi.org/\manualdoi}\par}
+
+% ---------------- Preface ----------------
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+\markboth{Preface}{}
+This manual is the written companion to \emph{Statistics with Python}, a hands-on course for researchers in the life
+sciences who want to analyse their own data with sound statistical reasoning. It was developed for the Train-MELIS
+training programme for predoctoral researchers at the Department of Medicine and Life Sciences of Universitat Pompeu
+Fabra.
+
+The course assumes basic familiarity with Python (variables, functions, NumPy and Pandas). Readers who need a
+refresher can use the companion manual \emph{Introduction to Python}. No previous course in statistics is needed:
+the emphasis is on understanding what each method does, when it can be trusted, and how to apply it with the
+scientific Python stack (\texttt{pandas}, \texttt{seaborn}, \texttt{scipy.stats}, \texttt{statsmodels},
+\texttt{scikit-learn} and \texttt{PyMC}).
+
+\paragraph{How the manual is organised}
+The eight chapters follow the units of the course:
+\begin{enumerate}
+  \item Data exploration and description
+  \item Association and correlation
+  \item Study design
+  \item Probability foundations
+  \item Estimation, confidence intervals and error propagation
+  \item Hypothesis testing
+  \item Linear regression
+  \item Beyond this course: statistical learning and Bayesian statistics
+\end{enumerate}
+Each chapter opens with the questions it answers and a \emph{Concepts} section that introduces the ideas without
+code. It then continues with worked examples in Python, interleaved with exercises (highlighted in boxes) and, for
+the first chapters, a guided analysis project on a gene-expression dataset. The complete notebooks, datasets and
+solutions to all the exercises are available in the course repository (\url{\manualrepo}). Appendix~A collects the
+mathematical definitions and formulas used throughout the course as a reference.
+
+\paragraph{Conventions}
+Code is shown in shaded boxes; the output produced by running that code appears immediately below, in a box with a
+coloured left margin. Long outputs have been shortened. Exercises are shown in framed boxes, and their solutions are
+in the solved notebooks of the repository.
+
+\tableofcontents
+
+\mainmatter
+\input{chapters/inputs}
+
+\appendix
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{Appendix A: Mathematical foundations}
+\includepdf[pages=-,pagecommand={\thispagestyle{empty}}]{figures/statistics_mathematical_foundations.pdf}
+
+\end{document}

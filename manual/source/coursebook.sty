@@ -1,0 +1,147 @@
+% coursebook.sty -- shared style for the course manuals
+% Compile with XeLaTeX (works on Overleaf: Menu > Compiler > XeLaTeX).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{coursebook}[2026/12/14 Course manual style]
+
+% ---------- Page and fonts ----------
+\RequirePackage[a4paper,top=2.6cm,bottom=2.8cm,inner=2.6cm,outer=2.6cm,headheight=14pt]{geometry}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+\setmainfont{texgyrepagella}[
+  Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[
+  Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Scale=0.92]
+\setmonofont{DejaVuSansMono}[Extension=.ttf, BoldFont=*-Bold, Scale=0.80]
+\setmathfont{latinmodern-math.otf}
+\RequirePackage{microtype}
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs,longtable,array,multirow}
+\RequirePackage{calc}
+\RequirePackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\RequirePackage{etoolbox}
+\RequirePackage{xurl}
+\RequirePackage[hidelinks]{hyperref}
+\RequirePackage{bookmark}
+\RequirePackage{caption}
+\captionsetup{font=small,labelfont={bf,sf}}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{pdfpages}
+\RequirePackage{fvextra}
+\RequirePackage{upquote}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{3em}
+
+% ---------- Colours ----------
+\definecolor{accent}{HTML}{1F5F7A}
+\definecolor{accentlight}{HTML}{E8F1F5}
+\definecolor{codebg}{HTML}{F6F7F9}
+\definecolor{codeframe}{HTML}{D9DDE3}
+\definecolor{outbg}{HTML}{FFFFFF}
+\definecolor{notebg}{HTML}{FFF7E6}
+\definecolor{noteframe}{HTML}{E0A800}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ---------- Headings ----------
+\RequirePackage{titlesec}
+\titleformat{\chapter}[display]
+  {\sffamily\bfseries\color{accent}}
+  {\large\MakeUppercase{\chaptertitlename}~\thechapter}
+  {4pt}
+  {\Huge\raggedright}
+  [\vspace{4pt}{\color{accent}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{24pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+\titleformat{\paragraph}[runin]{\sffamily\normalsize\bfseries}{}{}{}[.]
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+% ---------- Header / footer ----------
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\sffamily\color{gray}\nouppercase{\leftmark}}
+\fancyhead[R]{\small\sffamily\color{gray}\@shorttitle}
+\fancyfoot[C]{\small\sffamily\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\sffamily\thepage}}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\newcommand{\@shorttitle}{}
+\newcommand{\shorttitle}[1]{\renewcommand{\@shorttitle}{#1}}
+
+% ---------- Code (pandoc highlighting) ----------
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},breaklines,breakanywhere,fontsize=\small}
+\newtcolorbox{Shaded}{enhanced,breakable,colback=codebg,colframe=codeframe,
+  boxrule=0.4pt,arc=2pt,left=6pt,right=6pt,top=3pt,bottom=3pt,before skip=6pt,after skip=6pt}
+% Output of code cells
+\DefineVerbatimEnvironment{OutputVerb}{Verbatim}{breaklines,breakanywhere,fontsize=\footnotesize,formatcom=\color{black!75}}
+\newtcolorbox{OutputBox}{enhanced,breakable,colback=outbg,colframe=codeframe,
+  boxrule=0.4pt,borderline west={2pt}{0pt}{accent!60},arc=0pt,left=8pt,right=6pt,top=2pt,bottom=2pt,
+  before skip=2pt,after skip=8pt}
+% tango-like token colours
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{0.94,0.16,0.16}{#1}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.45,0.48,0.50}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{0.64,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.00,0.00,0.81}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\ImportTok}[1]{#1}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.13,0.29,0.53}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textit{#1}}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.81,0.36,0.00}{\textbf{#1}}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.00,0.00,0.00}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.31,0.60,0.02}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.56,0.35,0.01}{\textbf{\textit{#1}}}}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\newcounter{none}
+
+% ---------- Boxes ----------
+\newtcolorbox{notebox}{enhanced,breakable,colback=notebg,colframe=noteframe,
+  boxrule=0pt,leftrule=3pt,arc=0pt,left=8pt,right=8pt,top=4pt,bottom=4pt,before skip=8pt,after skip=8pt}
+\newtcolorbox{keybox}[1][Key ideas]{enhanced,breakable,colback=accentlight,colframe=accent,
+  boxrule=0.6pt,arc=2pt,left=8pt,right=8pt,top=4pt,bottom=4pt,
+  fonttitle=\sffamily\bfseries,title=#1,before skip=8pt,after skip=8pt}
+\newtcolorbox{exbox}[1][Exercises]{enhanced,breakable,colback=white,colframe=accent!70,
+  boxrule=0.6pt,arc=2pt,left=8pt,right=8pt,top=4pt,bottom=4pt,
+  fonttitle=\sffamily\bfseries,title=#1,before skip=8pt,after skip=8pt}
+\newcommand{\figwidth}{0.82\linewidth}
+\newcommand{\centeredimage}[2][\figwidth]{%
+  \par\smallskip\begin{center}\includegraphics[width=#1,height=0.42\textheight,keepaspectratio]{#2}\end{center}\par}
+% wider number column in the table of contents (e.g. 11.10)
+\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{2.7em}}
+\AtBeginEnvironment{longtable}{\small}
+% Unicode subscripts/superscripts missing in the text font
+\RequirePackage{newunicodechar}
+\newunicodechar{₀}{\ensuremath{_0}}
+\newunicodechar{₁}{\ensuremath{_1}}
+\newunicodechar{₂}{\ensuremath{_2}}
+\newunicodechar{₃}{\ensuremath{_3}}
+\newunicodechar{ᵢ}{\ensuremath{_i}}

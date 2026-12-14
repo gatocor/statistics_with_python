@@ -1,0 +1,2289 @@
+\chapter{Hypothesis Testing}
+\label{ch:6}
+
+\begin{keybox}[Questions this chapter answers]
+\begin{itemize}
+\item How should I design a statistical test to confirm my hypothesis?
+\end{itemize}
+\end{keybox}
+
+\section{Concepts}
+
+\subsection{Null and alternative models}
+
+A statistical test compares two models
+of the world. The \textbf{null
+hypothesis} (\(H_0\)) assumes "no
+effect" or "no difference"; it is the
+hypothesis we test and try to reject.
+The \textbf{alternative hypothesis}
+(\(H_1\)) assumes that there is an
+effect or a difference; it is the
+hypothesis we aim to support. The test
+assesses whether the data provide
+sufficient evidence to reject \(H_0\) in
+favour of \(H_1\).
+
+\subsection{Test statistic and p-value}
+
+A \textbf{test statistic} is a numerical
+summary of the sample that measures the
+distance between the observed data and
+what would be expected under \(H_0\);
+examples are the \(t\)-statistic, the
+\(z\)-score and the \(F\)-statistic. The
+\textbf{p-value} is the probability of
+obtaining a test statistic as extreme
+as, or more extreme than, the observed
+one \emph{assuming that \(H_0\) is
+true}. It measures the strength of the
+evidence against \(H_0\); we reject
+\(H_0\) when the p-value is smaller than
+a significance level \(\alpha\) fixed in
+advance.
+
+\textbf{Example: is a coin fair?}
+\(H_0\): the coin is fair,
+\(P(\text{heads}) = 0.5\); \(H_1\): the
+coin is biased towards heads,
+\(P(\text{heads}) > 0.5\). The test
+statistic is the number of heads in 10
+tosses, which under \(H_0\) follows a
+binomial distribution with \(n = 10\)
+and \(p = 0.5\), and we decide to reject
+\(H_0\) if the p-value is below 0.05. We
+toss the coin 10 times and obtain 8
+heads. The probability of getting 8 or
+more heads with a fair coin is 0.0547,
+so we cannot reject the null hypothesis.
+
+\subsection{Error types and power}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1726}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4130}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3945}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+\(H_0\) true
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+\(H_0\) false
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Reject \(H_0\)} & Type I error
+(false positive) & Correct decision
+(power) \\
+\textbf{Do not reject \(H_0\)} & Correct
+decision (confidence) & Type II error
+(false negative) \\
+\end{longtable}
+
+We would like to make both errors as
+rare as possible, but there are
+trade-offs. In a test for a rare disease
+(\(H_0\): the patient is healthy), a
+false positive causes anxiety and
+unnecessary further tests, while a false
+negative misses the disease and can
+cause harm. Moving the decision
+threshold reduces one type of error at
+the cost of increasing the other.
+
+The \textbf{power} of a test is the
+probability of correctly rejecting a
+false null hypothesis, that is, of
+detecting an effect when one exists.
+Power increases with the significance
+level \(\alpha\) (at the cost of more
+type I errors), with the effect size,
+with the sample size, and when the
+variance of the data is lower.
+
+\subsection{Parametric, non-parametric
+and permutation tests}
+
+\textbf{Parametric tests} (such as the
+\(t\)-test and ANOVA) assume a
+distribution for the data, most often
+the normal distribution. When their
+assumptions hold they are the most
+powerful option. \textbf{Non-parametric
+tests} (such as the Mann-\/-Whitney,
+Wilcoxon and Kruskal-\/-Wallis tests)
+work on ranks and make weaker
+assumptions, which makes them more
+reliable when the data are skewed or
+contain outliers. \textbf{Permutation
+tests} build the null distribution
+directly from the data by randomly
+shuffling the group labels many times
+and recomputing the test statistic. The
+formulas of the most common tests are
+listed in Appendix A.
+
+\subsection{Multiple testing}
+
+Performing many tests increases the
+probability of obtaining at least one
+false positive by chance. Two error
+rates are used to control this:
+
+\begin{itemize}
+\tightlist
+\item
+  The \textbf{family-wise error rate}
+  (FWER) is the probability of making
+  one or more type I errors among all
+  the tests. The \textbf{Bonferroni
+  correction} controls it by using the
+  stricter threshold \(\alpha/m\) for
+  each of \(m\) tests.
+\item
+  The \textbf{false discovery rate}
+  (FDR) is the expected proportion of
+  false positives among the rejected
+  hypotheses. The
+  \textbf{Benjamini-\/-Hochberg}
+  procedure controls it by ordering the
+  p-values and comparing each with a
+  threshold that grows with its rank; it
+  is less conservative than Bonferroni.
+\end{itemize}
+
+\subsection{The double-dipping problem}
+
+\emph{Double dipping} means using the
+same data both for exploratory analysis
+(generating hypotheses) and for
+confirmatory analysis (testing them). It
+leads to overfitting, inflated test
+statistics and spurious conclusions,
+because it violates the independence
+between the hypothesis and the data used
+to test it.
+
+\section{Hypothesis Testing with
+scipy.stats}
+
+This notebook covers statistical
+hypothesis testing using both parametric
+and non-parametric methods:
+
+\textbf{Parametric Tests} (assume
+specific distributions):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{One-sample t-test}: Compare
+  sample mean to a known value
+\item
+  \textbf{Two-sample t-test}: Compare
+  means of two groups
+\item
+  \textbf{Paired t-test}: Compare means
+  of paired observations
+\item
+  \textbf{One-way ANOVA}: Compare means
+  across multiple groups
+\end{itemize}
+
+\textbf{Non-Parametric Tests}
+(distribution-free):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Wilcoxon signed-rank test}:
+  Non-parametric alternative to
+  one-sample/paired t-test
+\item
+  \textbf{Mann-Whitney U test}:
+  Non-parametric alternative to
+  two-sample t-test
+\item
+  \textbf{Kruskal-Wallis test}:
+  Non-parametric alternative to ANOVA
+\item
+  \textbf{Chi-square test}: Test for
+  independence in contingency tables
+\end{itemize}
+
+Examples use simulated data and Titanic
+dataset, exercises use the iris and tips
+datasets.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ pandas }\ImportTok{as}\NormalTok{ pd}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+\ImportTok{import}\NormalTok{ seaborn }\ImportTok{as}\NormalTok{ sns}
+\ImportTok{from}\NormalTok{ scipy }\ImportTok{import}\NormalTok{ stats}
+
+\NormalTok{plt.style.use(}\StringTok{\textquotesingle{}dark\_background\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.rcParams[}\StringTok{\textquotesingle{}figure.facecolor\textquotesingle{}}\NormalTok{] }\OperatorTok{=} \StringTok{\textquotesingle{}\#212121\textquotesingle{}}
+\NormalTok{plt.rcParams[}\StringTok{\textquotesingle{}axes.facecolor\textquotesingle{}}\NormalTok{] }\OperatorTok{=} \StringTok{\textquotesingle{}\#212121\textquotesingle{}}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# Load datasets for exercises}
+\NormalTok{iris }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}iris\textquotesingle{}}\NormalTok{)}
+\NormalTok{tips }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}tips\textquotesingle{}}\NormalTok{)}
+\NormalTok{titanic }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}titanic\textquotesingle{}}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Datasets loaded: iris, tips, titanic"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Datasets loaded: iris, tips, titanic
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{One-Sample t-test}
+
+\textbf{Purpose}: Test whether the
+population mean equals a hypothesized
+value.
+
+\textbf{Hypotheses}:
+
+\begin{itemize}
+\tightlist
+\item
+  \(H_0\): \(\mu = \mu_0\) (population
+  mean equals hypothesized value)
+\item
+  \(H_1\): \(\mu \neq \mu_0\)
+  (two-tailed), or \(\mu > \mu_0\) /
+  \(\mu < \mu_0\) (one-tailed)
+\end{itemize}
+
+\textbf{Test statistic}:
+\[t = \frac{\bar{x} - \mu_0}{s / \sqrt{n}}\]
+
+\textbf{Assumptions}: Data are
+approximately normally distributed
+(robust for n \textgreater{} 30).
+
+\textbf{Example}: Is the average fare on
+the Titanic different from \$30?
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: One{-}sample t{-}test}
+\CommentTok{\# Test if Titanic average fare differs from $30}
+
+\NormalTok{fares }\OperatorTok{=}\NormalTok{ titanic[}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{].dropna()}
+\NormalTok{hypothesized\_mean }\OperatorTok{=} \DecValTok{30}
+
+\CommentTok{\# Perform one{-}sample t{-}test}
+\NormalTok{t\_stat, p\_value }\OperatorTok{=}\NormalTok{ stats.ttest\_1samp(fares, hypothesized\_mean)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"One{-}Sample t{-}test: Is mean fare ≠ $30?"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample mean: $}\SpecialCharTok{\{}\NormalTok{fares}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Hypothesized mean: $}\SpecialCharTok{\{}\NormalTok{hypothesized\_mean}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample size: }\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(fares)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"t{-}statistic: }\SpecialCharTok{\{}\NormalTok{t\_stat}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\ControlFlowTok{if}\NormalTok{ p\_value }\OperatorTok{\textless{}} \FloatTok{0.05}\NormalTok{:}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"Result: Reject H₀ (p \textless{} 0.05)"}\NormalTok{)}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"→ Mean fare is significantly different from $30"}\NormalTok{)}
+\ControlFlowTok{else}\NormalTok{:}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"Result: Fail to reject H₀ (p ≥ 0.05)"}\NormalTok{)}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"→ No significant evidence mean differs from $30"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+One-Sample t-test: Is mean fare ≠ $30?
+==================================================
+Sample mean: $32.20
+Hypothesized mean: $30
+Sample size: 891
+t-statistic: 1.3240
+p-value: 0.1858
+--------------------------------------------------
+Result: Fail to reject H₀ (p ≥ 0.05)
+→ No significant evidence mean differs from $30
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: One{-}tailed test (alternative hypothesis)}
+\CommentTok{\# Test if average fare is GREATER than $30}
+
+\NormalTok{t\_stat, p\_value\_two }\OperatorTok{=}\NormalTok{ stats.ttest\_1samp(fares, hypothesized\_mean)}
+\CommentTok{\# For one{-}tailed (greater), divide p{-}value by 2 if t \textgreater{} 0}
+\NormalTok{p\_value\_greater }\OperatorTok{=}\NormalTok{ p\_value\_two }\OperatorTok{/} \DecValTok{2} \ControlFlowTok{if}\NormalTok{ t\_stat }\OperatorTok{\textgreater{}} \DecValTok{0} \ControlFlowTok{else} \DecValTok{1} \OperatorTok{{-}}\NormalTok{ p\_value\_two }\OperatorTok{/} \DecValTok{2}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"One{-}Tailed t{-}test: Is mean fare \textgreater{} $30?"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"p{-}value (one{-}tailed): }\SpecialCharTok{\{}\NormalTok{p\_value\_greater}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# scipy 1.6+ supports alternative parameter}
+\NormalTok{result }\OperatorTok{=}\NormalTok{ stats.ttest\_1samp(fares, hypothesized\_mean, alternative}\OperatorTok{=}\StringTok{\textquotesingle{}greater\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Using alternative=\textquotesingle{}greater\textquotesingle{}: p = }\SpecialCharTok{\{}\NormalTok{result}\SpecialCharTok{.}\NormalTok{pvalue}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+One-Tailed t-test: Is mean fare > $30?
+p-value (one-tailed): 0.0929
+Using alternative='greater': p = 0.0929
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 1: One-Sample t-test]
+
+Use the \texttt{iris} dataset.
+
+\textbf{1.1} Test whether the average
+\texttt{sepal\_\allowbreak{}length}
+across all species is equal to 5.8 cm.
+Report the t-statistic and p-value.
+
+\textbf{1.2} Test whether the average
+\texttt{petal\_\allowbreak{}width} is
+greater than 1.0 cm (one-tailed test).
+
+\textbf{1.3} For the species
+\textquotesingle setosa\textquotesingle{}
+only, test if the average
+\texttt{sepal\_\allowbreak{}width}
+differs from 3.4 cm.
+
+\end{exbox}
+
+\subsection{Two-Sample t-test
+(Independent Samples)}
+
+\textbf{Purpose}: Compare means of two
+independent groups.
+
+\textbf{Hypotheses}:
+
+\begin{itemize}
+\tightlist
+\item
+  \(H_0\): \(\mu_1 = \mu_2\) (group
+  means are equal)
+\item
+  \(H_1\): \(\mu_1 \neq \mu_2\)
+\end{itemize}
+
+\textbf{Variants}:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{equal\_\allowbreak{}var=\allowbreak{}True}:
+  Student\textquotesingle s t-test
+  (assumes equal variances)
+\item
+  \texttt{equal\_\allowbreak{}var=\allowbreak{}False}:
+  Welch\textquotesingle s t-test (does
+  not assume equal variances) ---
+  \textbf{recommended default}
+\end{itemize}
+
+\textbf{Example}: Do males and females
+pay different fares on the Titanic?
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Two{-}sample t{-}test (independent groups)}
+\CommentTok{\# Compare fares between males and females}
+
+\NormalTok{male\_fares }\OperatorTok{=}\NormalTok{ titanic[titanic[}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}male\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{].dropna()}
+\NormalTok{female\_fares }\OperatorTok{=}\NormalTok{ titanic[titanic[}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}female\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{].dropna()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Two{-}Sample t{-}test: Male vs Female Fares"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Males: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(male\_fares)}\SpecialCharTok{\}}\SpecialStringTok{, mean=$}\SpecialCharTok{\{}\NormalTok{male\_fares}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{, std=$}\SpecialCharTok{\{}\NormalTok{male\_fares}\SpecialCharTok{.}\NormalTok{std()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Females: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(female\_fares)}\SpecialCharTok{\}}\SpecialStringTok{, mean=$}\SpecialCharTok{\{}\NormalTok{female\_fares}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{, std=$}\SpecialCharTok{\{}\NormalTok{female\_fares}\SpecialCharTok{.}\NormalTok{std()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\CommentTok{\# Welch\textquotesingle{}s t{-}test (default, does not assume equal variances)}
+\NormalTok{t\_stat, p\_value }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(male\_fares, female\_fares, equal\_var}\OperatorTok{=}\VariableTok{False}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Welch\textquotesingle{}s t{-}test:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  t{-}statistic: }\SpecialCharTok{\{}\NormalTok{t\_stat}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Student\textquotesingle{}s t{-}test (assumes equal variances)}
+\NormalTok{t\_stat\_eq, p\_value\_eq }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(male\_fares, female\_fares, equal\_var}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Student\textquotesingle{}s t{-}test (equal var):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  t{-}statistic: }\SpecialCharTok{\{}\NormalTok{t\_stat\_eq}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value\_eq}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Two-Sample t-test: Male vs Female Fares
+==================================================
+Males: n=577, mean=$25.52, std=$43.14
+Females: n=314, mean=$44.48, std=$58.00
+--------------------------------------------------
+Welch's t-test:
+  t-statistic: -5.0775
+  p-value: 0.0000
+
+Student's t-test (equal var):
+  t-statistic: -5.5291
+  p-value: 0.0000
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize the comparison}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+
+\CommentTok{\# Boxplot}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{titanic.boxplot(column}\OperatorTok{=}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{, by}\OperatorTok{=}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{, ax}\OperatorTok{=}\NormalTok{ax)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Fare by Sex\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Fare ($)\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.suptitle(}\StringTok{\textquotesingle{}\textquotesingle{}}\NormalTok{)  }\CommentTok{\# Remove automatic title}
+
+\CommentTok{\# Histogram}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{ax.hist(male\_fares, bins}\OperatorTok{=}\DecValTok{30}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Male (μ=}\SpecialCharTok{\{}\NormalTok{male\_fares}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.hist(female\_fares, bins}\OperatorTok{=}\DecValTok{30}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Female (μ=}\SpecialCharTok{\{}\NormalTok{female\_fares}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}coral\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Fare ($)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Frequency\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Fare Distribution by Sex\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_001.png}
+
+\begin{exbox}[Exercise 2: Two-Sample t-test]
+
+\textbf{2.1} Using the \texttt{tips}
+dataset, test whether smokers and
+non-smokers leave different tips. Use
+Welch\textquotesingle s t-test.
+
+\textbf{2.2} Using the \texttt{iris}
+dataset, compare the mean
+\texttt{petal\_\allowbreak{}length}
+between
+\textquotesingle setosa\textquotesingle{}
+and
+\textquotesingle versicolor\textquotesingle{}
+species.
+
+\textbf{2.3} Test if
+there\textquotesingle s a difference in
+\texttt{total\_\allowbreak{}bill}
+between lunch and dinner in the tips
+dataset.
+
+\end{exbox}
+
+\subsection{Paired t-test}
+
+\textbf{Purpose}: Compare means of two
+related measurements (same subjects
+measured twice).
+
+\textbf{Hypotheses}:
+
+\begin{itemize}
+\tightlist
+\item
+  \(H_0\): \(\mu_d = 0\) (mean
+  difference is zero)
+\item
+  \(H_1\): \(\mu_d \neq 0\)
+\end{itemize}
+
+\textbf{Use when}: Before/after
+measurements, matched pairs, repeated
+measures.
+
+\textbf{Example}: Simulated before/after
+treatment data.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Paired t{-}test}
+\CommentTok{\# Simulated: Blood pressure before and after treatment}
+
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n\_patients }\OperatorTok{=} \DecValTok{30}
+
+\CommentTok{\# Generate correlated before/after data}
+\NormalTok{bp\_before }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{140}\NormalTok{, }\DecValTok{15}\NormalTok{, n\_patients)  }\CommentTok{\# Before treatment}
+\NormalTok{treatment\_effect }\OperatorTok{=}\NormalTok{ np.random.normal(}\OperatorTok{{-}}\DecValTok{10}\NormalTok{, }\DecValTok{5}\NormalTok{, n\_patients)  }\CommentTok{\# Reduction}
+\NormalTok{bp\_after }\OperatorTok{=}\NormalTok{ bp\_before }\OperatorTok{+}\NormalTok{ treatment\_effect}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Paired t{-}test: Blood Pressure Before vs After Treatment"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Mean BP before: }\SpecialCharTok{\{}\NormalTok{bp\_before}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{ mmHg"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Mean BP after: }\SpecialCharTok{\{}\NormalTok{bp\_after}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{ mmHg"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Mean difference: }\SpecialCharTok{\{}\NormalTok{(bp\_after }\OperatorTok{{-}}\NormalTok{ bp\_before)}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{ mmHg"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\CommentTok{\# Paired t{-}test}
+\NormalTok{t\_stat, p\_value }\OperatorTok{=}\NormalTok{ stats.ttest\_rel(bp\_before, bp\_after)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Paired t{-}test:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  t{-}statistic: }\SpecialCharTok{\{}\NormalTok{t\_stat}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.6f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\ControlFlowTok{if}\NormalTok{ p\_value }\OperatorTok{\textless{}} \FloatTok{0.05}\NormalTok{:}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"→ Significant reduction in blood pressure after treatment"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Paired t-test: Blood Pressure Before vs After Treatment
+==================================================
+Mean BP before: 137.2 mmHg
+Mean BP after: 126.6 mmHg
+Mean difference: -10.6 mmHg
+--------------------------------------------------
+Paired t-test:
+  t-statistic: 12.4778
+  p-value: 0.000000
+→ Significant reduction in blood pressure after treatment
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize paired data}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+
+\CommentTok{\# Before{-}after plot}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\ControlFlowTok{for}\NormalTok{ i }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_patients):}
+\NormalTok{    ax.plot([}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{], [bp\_before[i], bp\_after[i]], }\StringTok{\textquotesingle{}o{-}\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}gray\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{)}
+\NormalTok{ax.plot([}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{], [bp\_before.mean(), bp\_after.mean()], }\StringTok{\textquotesingle{}o{-}\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, }
+\NormalTok{        linewidth}\OperatorTok{=}\DecValTok{3}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{10}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Mean\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xticks([}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{])}
+\NormalTok{ax.set\_xticklabels([}\StringTok{\textquotesingle{}Before\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}After\textquotesingle{}}\NormalTok{])}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Blood Pressure (mmHg)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Individual Patient Changes\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+
+\CommentTok{\# Histogram of differences}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{differences }\OperatorTok{=}\NormalTok{ bp\_after }\OperatorTok{{-}}\NormalTok{ bp\_before}
+\NormalTok{ax.hist(differences, bins}\OperatorTok{=}\DecValTok{15}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}white\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax.axvline(}\DecValTok{0}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Zero (no effect)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(differences.mean(), color}\OperatorTok{=}\StringTok{\textquotesingle{}yellow\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Mean diff = }\SpecialCharTok{\{}\NormalTok{differences}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}BP Change (After {-} Before)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Frequency\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Distribution of Differences\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_002.png}
+
+\begin{exbox}[Exercise 3: Paired t-test]
+
+\textbf{3.1} Generate simulated data: 25
+students\textquotesingle{} test scores
+before and after a tutoring program.
+Before scores: N(70, 10), improvement:
+N(8, 4). Test if the tutoring program
+significantly improved scores.
+
+\textbf{3.2} Using the iris dataset, for
+the
+\textquotesingle versicolor\textquotesingle{}
+species, test whether
+\texttt{sepal\_\allowbreak{}length} is
+significantly different from
+\texttt{petal\_\allowbreak{}length}
+(treat as paired measurements of the
+same flower).
+
+\end{exbox}
+
+\subsection{One-Way ANOVA}
+
+\textbf{Purpose}: Compare means across 3
+or more groups.
+
+\textbf{Hypotheses}:
+
+\begin{itemize}
+\tightlist
+\item
+  \(H_0\):
+  \(\mu_1 = \mu_2 = ... = \mu_k\) (all
+  group means equal)
+\item
+  \(H_1\): At least one mean differs
+\end{itemize}
+
+\textbf{F-statistic}:
+\[F = \frac{\text{Between-group variance}}{\text{Within-group variance}}\]
+
+\textbf{Example}: Do fares differ across
+passenger classes?
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: One{-}way ANOVA}
+\CommentTok{\# Compare fares across passenger classes (1st, 2nd, 3rd)}
+
+\NormalTok{class1 }\OperatorTok{=}\NormalTok{ titanic[titanic[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \DecValTok{1}\NormalTok{][}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{].dropna()}
+\NormalTok{class2 }\OperatorTok{=}\NormalTok{ titanic[titanic[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \DecValTok{2}\NormalTok{][}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{].dropna()}
+\NormalTok{class3 }\OperatorTok{=}\NormalTok{ titanic[titanic[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \DecValTok{3}\NormalTok{][}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{].dropna()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"One{-}Way ANOVA: Fare by Passenger Class"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"1st class: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(class1)}\SpecialCharTok{\}}\SpecialStringTok{, mean=$}\SpecialCharTok{\{}\NormalTok{class1}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"2nd class: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(class2)}\SpecialCharTok{\}}\SpecialStringTok{, mean=$}\SpecialCharTok{\{}\NormalTok{class2}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"3rd class: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(class3)}\SpecialCharTok{\}}\SpecialStringTok{, mean=$}\SpecialCharTok{\{}\NormalTok{class3}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\CommentTok{\# One{-}way ANOVA}
+\NormalTok{f\_stat, p\_value }\OperatorTok{=}\NormalTok{ stats.f\_oneway(class1, class2, class3)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"F{-}statistic: }\SpecialCharTok{\{}\NormalTok{f\_stat}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.2e\}}\SpecialStringTok{"}\NormalTok{)}
+
+\ControlFlowTok{if}\NormalTok{ p\_value }\OperatorTok{\textless{}} \FloatTok{0.05}\NormalTok{:}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"→ Significant difference in fares between classes"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+One-Way ANOVA: Fare by Passenger Class
+==================================================
+1st class: n=216, mean=$84.15
+2nd class: n=184, mean=$20.66
+3rd class: n=491, mean=$13.68
+--------------------------------------------------
+F-statistic: 242.3442
+p-value: 1.03e-84
+→ Significant difference in fares between classes
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{8}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+\NormalTok{titanic.boxplot(column}\OperatorTok{=}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{, by}\OperatorTok{=}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{, ax}\OperatorTok{=}\NormalTok{ax)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Passenger Class\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Fare ($)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Fare Distribution by Passenger Class\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.suptitle(}\StringTok{\textquotesingle{}\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_003.png}
+
+\begin{exbox}[Exercise 4: One-Way ANOVA]
+
+\textbf{4.1} Using iris, test whether
+\texttt{sepal\_\allowbreak{}length}
+differs across the three species.
+
+\textbf{4.2} Using tips, test whether
+\texttt{tip} amounts differ by day of
+the week.
+
+\textbf{4.3} If you find a significant
+result in 4.1, which assumptions of
+ANOVA should you check?
+
+\end{exbox}
+
+\subsection{Wilcoxon Signed-Rank Test
+(Non-Parametric)}
+
+\textbf{Purpose}: Non-parametric
+alternative to one-sample or paired
+t-test.
+
+\textbf{Use when}:
+
+\begin{itemize}
+\tightlist
+\item
+  Data are not normally distributed
+\item
+  Sample size is small
+\item
+  Data contain outliers
+\item
+  Data are ordinal
+\end{itemize}
+
+\textbf{Example}: Same blood pressure
+data, but using Wilcoxon test.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Wilcoxon signed{-}rank test}
+\CommentTok{\# Non{-}parametric alternative to paired t{-}test}
+
+\CommentTok{\# Using the same BP data}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Wilcoxon Signed{-}Rank Test: BP Before vs After"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\CommentTok{\# Wilcoxon test on differences}
+\NormalTok{stat, p\_value }\OperatorTok{=}\NormalTok{ stats.wilcoxon(bp\_before, bp\_after)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Test statistic: }\SpecialCharTok{\{}\NormalTok{stat}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.6f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Compare with paired t{-}test}
+\NormalTok{\_, p\_ttest }\OperatorTok{=}\NormalTok{ stats.ttest\_rel(bp\_before, bp\_after)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Compare with paired t{-}test p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_ttest}\SpecialCharTok{:.6f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{→ Both tests reach the same conclusion here"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Wilcoxon Signed-Rank Test: BP Before vs After
+==================================================
+Test statistic: 0.0000
+p-value: 0.000000
+
+Compare with paired t-test p-value: 0.000000
+
+→ Both tests reach the same conclusion here
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: When normality is violated (skewed data)}
+\NormalTok{np.random.seed(}\DecValTok{123}\NormalTok{)}
+
+\CommentTok{\# Generate highly skewed data}
+\NormalTok{skewed\_before }\OperatorTok{=}\NormalTok{ stats.expon(scale}\OperatorTok{=}\DecValTok{10}\NormalTok{).rvs(}\DecValTok{20}\NormalTok{)}
+\NormalTok{skewed\_after }\OperatorTok{=}\NormalTok{ skewed\_before }\OperatorTok{{-}}\NormalTok{ stats.expon(scale}\OperatorTok{=}\DecValTok{3}\NormalTok{).rvs(}\DecValTok{20}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Highly Skewed Data (Exponential)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\CommentTok{\# Parametric t{-}test}
+\NormalTok{\_, p\_ttest }\OperatorTok{=}\NormalTok{ stats.ttest\_rel(skewed\_before, skewed\_after)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Paired t{-}test p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_ttest}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Non{-}parametric Wilcoxon}
+\NormalTok{\_, p\_wilcox }\OperatorTok{=}\NormalTok{ stats.wilcoxon(skewed\_before, skewed\_after)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Wilcoxon p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_wilcox}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{→ Results may differ when assumptions are violated"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Highly Skewed Data (Exponential)
+==================================================
+Paired t-test p-value: 0.0000
+Wilcoxon p-value: 0.0000
+
+→ Results may differ when assumptions are violated
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 5: Wilcoxon Test]
+
+\textbf{5.1} For the iris
+\textquotesingle setosa\textquotesingle{}
+species, use the Wilcoxon signed-rank
+test to compare
+\texttt{sepal\_\allowbreak{}length} vs
+\texttt{sepal\_\allowbreak{}width} (as
+paired measurements).
+
+\textbf{5.2} Generate skewed data (e.g.,
+from exponential distribution) and
+compare results of paired t-test vs
+Wilcoxon test.
+
+\end{exbox}
+
+\subsection{Mann-Whitney U Test
+(Non-Parametric)}
+
+\textbf{Purpose}: Non-parametric
+alternative to two-sample t-test.
+
+\textbf{Tests}: Whether one distribution
+is stochastically greater than another.
+
+\textbf{Advantages}:
+
+\begin{itemize}
+\tightlist
+\item
+  No normality assumption
+\item
+  Robust to outliers
+\item
+  Works with ordinal data
+\end{itemize}
+
+\textbf{Example}: Compare tips between
+smokers and non-smokers.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Mann{-}Whitney U test}
+\CommentTok{\# Compare tips: smokers vs non{-}smokers}
+
+\NormalTok{smoker\_tips }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}smoker\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}Yes\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{]}
+\NormalTok{nonsmoker\_tips }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}smoker\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}No\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{]}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Mann{-}Whitney U Test: Tips (Smokers vs Non{-}Smokers)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Smokers: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(smoker\_tips)}\SpecialCharTok{\}}\SpecialStringTok{, median=$}\SpecialCharTok{\{}\NormalTok{smoker\_tips}\SpecialCharTok{.}\NormalTok{median()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Non{-}smokers: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(nonsmoker\_tips)}\SpecialCharTok{\}}\SpecialStringTok{, median=$}\SpecialCharTok{\{}\NormalTok{nonsmoker\_tips}\SpecialCharTok{.}\NormalTok{median()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\CommentTok{\# Mann{-}Whitney U test}
+\NormalTok{u\_stat, p\_value }\OperatorTok{=}\NormalTok{ stats.mannwhitneyu(smoker\_tips, nonsmoker\_tips, alternative}\OperatorTok{=}\StringTok{\textquotesingle{}two{-}sided\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"U{-}statistic: }\SpecialCharTok{\{}\NormalTok{u\_stat}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Compare with t{-}test}
+\NormalTok{\_, p\_ttest }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(smoker\_tips, nonsmoker\_tips)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Compare with t{-}test p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_ttest}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Mann-Whitney U Test: Tips (Smokers vs Non-Smokers)
+==================================================
+Smokers: n=93, median=$3.00
+Non-smokers: n=151, median=$2.74
+--------------------------------------------------
+U-statistic: 7163.0000
+p-value: 0.7919
+
+Compare with t-test p-value: 0.9266
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 6: Mann-Whitney U Test]
+
+\textbf{6.1} Compare
+\texttt{petal\_\allowbreak{}width}
+between
+\textquotesingle versicolor\textquotesingle{}
+and
+\textquotesingle virginica\textquotesingle{}
+species using Mann-Whitney U test.
+
+\textbf{6.2} Compare
+\texttt{total\_\allowbreak{}bill}
+between male and female customers in the
+tips dataset using both Mann-Whitney and
+t-test. Do they agree?
+
+\end{exbox}
+
+\subsection{Kruskal-Wallis Test
+(Non-Parametric)}
+
+\textbf{Purpose}: Non-parametric
+alternative to one-way ANOVA.
+
+\textbf{Tests}: Whether samples
+originate from the same distribution.
+
+\textbf{Example}: Compare tips across
+days of the week.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Kruskal{-}Wallis test}
+\CommentTok{\# Compare tips by day}
+
+\NormalTok{thur\_tips }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}day\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}Thur\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{]}
+\NormalTok{fri\_tips }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}day\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}Fri\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{]}
+\NormalTok{sat\_tips }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}day\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}Sat\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{]}
+\NormalTok{sun\_tips }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}day\textquotesingle{}}\NormalTok{] }\OperatorTok{==} \StringTok{\textquotesingle{}Sun\textquotesingle{}}\NormalTok{][}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{]}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Kruskal{-}Wallis Test: Tips by Day"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\ControlFlowTok{for}\NormalTok{ day, t }\KeywordTok{in}\NormalTok{ [(}\StringTok{\textquotesingle{}Thur\textquotesingle{}}\NormalTok{, thur\_tips), (}\StringTok{\textquotesingle{}Fri\textquotesingle{}}\NormalTok{, fri\_tips), (}\StringTok{\textquotesingle{}Sat\textquotesingle{}}\NormalTok{, sat\_tips), (}\StringTok{\textquotesingle{}Sun\textquotesingle{}}\NormalTok{, sun\_tips)]:}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{day}\SpecialCharTok{\}}\SpecialStringTok{: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(t)}\SpecialCharTok{\}}\SpecialStringTok{, median=$}\SpecialCharTok{\{}\NormalTok{t}\SpecialCharTok{.}\NormalTok{median()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\CommentTok{\# Kruskal{-}Wallis test}
+\NormalTok{h\_stat, p\_value }\OperatorTok{=}\NormalTok{ stats.kruskal(thur\_tips, fri\_tips, sat\_tips, sun\_tips)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"H{-}statistic: }\SpecialCharTok{\{}\NormalTok{h\_stat}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Compare with ANOVA}
+\NormalTok{\_, p\_anova }\OperatorTok{=}\NormalTok{ stats.f\_oneway(thur\_tips, fri\_tips, sat\_tips, sun\_tips)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Compare with ANOVA p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_anova}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Kruskal-Wallis Test: Tips by Day
+==================================================
+Thur: n=62, median=$2.30
+Fri: n=19, median=$3.00
+Sat: n=87, median=$2.75
+Sun: n=76, median=$3.15
+--------------------------------------------------
+H-statistic: 8.5656
+p-value: 0.0357
+
+Compare with ANOVA p-value: 0.1736
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 7: Kruskal-Wallis Test]
+
+\textbf{7.1} Using iris, compare
+\texttt{sepal\_\allowbreak{}width}
+across all three species using
+Kruskal-Wallis test.
+
+\textbf{7.2} Compare your result with
+one-way ANOVA. When would you prefer
+Kruskal-Wallis over ANOVA?
+
+\end{exbox}
+
+\subsection{Chi-Square Test for
+Independence}
+
+\textbf{Purpose}: Test whether two
+categorical variables are independent.
+
+\textbf{Hypotheses}:
+
+\begin{itemize}
+\tightlist
+\item
+  \(H_0\): Variables are independent
+\item
+  \(H_1\): Variables are associated
+\end{itemize}
+
+\textbf{Test statistic}:
+\[\chi^2 = \sum \frac{(O_{ij} - E_{ij})^2}{E_{ij}}\]
+
+where \(O\) = observed frequency, \(E\)
+= expected frequency.
+
+\textbf{Example}: Is survival on the
+Titanic independent of passenger class?
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Chi{-}square test for independence}
+\CommentTok{\# Survival vs Passenger Class}
+
+\CommentTok{\# Create contingency table}
+\NormalTok{contingency }\OperatorTok{=}\NormalTok{ pd.crosstab(titanic[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{], titanic[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{])}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Contingency Table: Survived vs Class"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(contingency)}
+\BuiltInTok{print}\NormalTok{()}
+
+\CommentTok{\# Chi{-}square test}
+\NormalTok{chi2, p\_value, dof, expected }\OperatorTok{=}\NormalTok{ stats.chi2\_contingency(contingency)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Chi{-}Square Test for Independence"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Chi{-}square statistic: }\SpecialCharTok{\{}\NormalTok{chi2}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Degrees of freedom: }\SpecialCharTok{\{}\NormalTok{dof}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.2e\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+
+\ControlFlowTok{if}\NormalTok{ p\_value }\OperatorTok{\textless{}} \FloatTok{0.05}\NormalTok{:}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"→ Survival and passenger class are NOT independent"}\NormalTok{)}
+    \BuiltInTok{print}\NormalTok{(}\StringTok{"  (survival rate depends on class)"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Expected frequencies (under independence):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(pd.DataFrame(expected, index}\OperatorTok{=}\NormalTok{contingency.index, columns}\OperatorTok{=}\NormalTok{contingency.columns).}\BuiltInTok{round}\NormalTok{(}\DecValTok{1}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Contingency Table: Survived vs Class
+pclass      1   2    3
+survived              
+0          80  97  372
+1         136  87  119
+
+Chi-Square Test for Independence
+==================================================
+Chi-square statistic: 102.8890
+Degrees of freedom: 2
+p-value: 4.55e-23
+--------------------------------------------------
+→ Survival and passenger class are NOT independent
+  (survival rate depends on class)
+
+Expected frequencies (under independence):
+pclass        1      2      3
+survived                     
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize with stacked bar chart}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+
+\CommentTok{\# Raw counts}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{contingency.plot(kind}\OperatorTok{=}\StringTok{\textquotesingle{}bar\textquotesingle{}}\NormalTok{, stacked}\OperatorTok{=}\VariableTok{True}\NormalTok{, ax}\OperatorTok{=}\NormalTok{ax, color}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}coral\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}lightgreen\textquotesingle{}}\NormalTok{])}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Survived\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Count\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Survival by Class (Counts)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xticklabels([}\StringTok{\textquotesingle{}No\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Yes\textquotesingle{}}\NormalTok{], rotation}\OperatorTok{=}\DecValTok{0}\NormalTok{)}
+\NormalTok{ax.legend(title}\OperatorTok{=}\StringTok{\textquotesingle{}Class\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Proportions}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{contingency\_prop }\OperatorTok{=}\NormalTok{ contingency.div(contingency.}\BuiltInTok{sum}\NormalTok{(axis}\OperatorTok{=}\DecValTok{1}\NormalTok{), axis}\OperatorTok{=}\DecValTok{0}\NormalTok{)}
+\NormalTok{contingency\_prop.plot(kind}\OperatorTok{=}\StringTok{\textquotesingle{}bar\textquotesingle{}}\NormalTok{, stacked}\OperatorTok{=}\VariableTok{True}\NormalTok{, ax}\OperatorTok{=}\NormalTok{ax, color}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}coral\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}lightgreen\textquotesingle{}}\NormalTok{])}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Survived\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Proportion\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Survival by Class (Proportions)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xticklabels([}\StringTok{\textquotesingle{}No\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Yes\textquotesingle{}}\NormalTok{], rotation}\OperatorTok{=}\DecValTok{0}\NormalTok{)}
+\NormalTok{ax.legend(title}\OperatorTok{=}\StringTok{\textquotesingle{}Class\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_004.png}
+
+\begin{exbox}[Exercise 8: Chi-Square Test]
+
+\textbf{8.1} Test whether survival on
+the Titanic is independent of sex
+(\texttt{survived} vs \texttt{sex}).
+
+\textbf{8.2} In the tips dataset, test
+whether smoking status is independent of
+the time of day (\texttt{smoker} vs
+\texttt{time}).
+
+\textbf{8.3} Calculate
+Cramér\textquotesingle s V to measure
+the strength of association in exercise
+8.1. (Hint:
+\(V = \sqrt{\chi^2 / (n \cdot \min(r-1, c-1))}\))
+
+\end{exbox}
+
+\subsection{Multiple Testing
+Corrections}
+
+\textbf{The Problem}: When conducting
+many hypothesis tests, the probability
+of at least one false positive
+increases.
+
+If you perform \(m\) independent tests
+at \(\alpha = 0.05\):
+
+\begin{itemize}
+\tightlist
+\item
+  Probability of at least one false
+  positive: \(1 - (1-\alpha)^m\)
+\item
+  For 20 tests:
+  \(1 - 0.95^{20} \approx 64\%\) chance
+  of a false positive!
+\end{itemize}
+
+\textbf{Solutions}:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2100}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0978}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3241}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3481}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Method
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Controls
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Formula
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+When to Use
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Bonferroni} & FWER &
+\(\alpha_{adj} = \alpha / m\) &
+Conservative, few tests \\
+\textbf{Benjamini-Hochberg} & FDR &
+Rank-based adjustment & Many tests,
+exploratory \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{FWER} (Family-Wise Error
+  Rate): Probability of ≥1 false
+  positive
+\item
+  \textbf{FDR} (False Discovery Rate):
+  Expected proportion of false positives
+  among rejections
+\end{itemize}
+
+\textbf{Example}: Testing all pairwise
+correlations in a dataset.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Multiple Testing Problem}
+\CommentTok{\# Testing many hypotheses increases false positive rate}
+
+\ImportTok{from}\NormalTok{ statsmodels.stats.multitest }\ImportTok{import}\NormalTok{ multipletests}
+
+\CommentTok{\# Generate data with NO real effects (all null hypotheses true)}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n\_tests }\OperatorTok{=} \DecValTok{20}
+\NormalTok{n\_samples }\OperatorTok{=} \DecValTok{30}
+
+\CommentTok{\# All samples from same distribution (no real differences)}
+\NormalTok{p\_values }\OperatorTok{=}\NormalTok{ []}
+\ControlFlowTok{for}\NormalTok{ i }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_tests):}
+\NormalTok{    group1 }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, n\_samples)}
+\NormalTok{    group2 }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, n\_samples)  }\CommentTok{\# Same distribution!}
+\NormalTok{    \_, p }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(group1, group2)}
+\NormalTok{    p\_values.append(p)}
+
+\NormalTok{p\_values }\OperatorTok{=}\NormalTok{ np.array(p\_values)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Multiple Testing Problem Demonstration"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Number of tests: }\SpecialCharTok{\{}\NormalTok{n\_tests}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True effects: 0 (all null hypotheses are TRUE)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"α = 0.05"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Significant at α=0.05 (uncorrected): }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\BuiltInTok{sum}\NormalTok{(p\_values }\OperatorTok{\textless{}} \FloatTok{0.05}\NormalTok{)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Expected false positives: }\SpecialCharTok{\{}\NormalTok{n\_tests }\OperatorTok{*} \FloatTok{0.05}\SpecialCharTok{:.1f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"This is the multiple testing problem!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Multiple Testing Problem Demonstration
+============================================================
+Number of tests: 20
+True effects: 0 (all null hypotheses are TRUE)
+α = 0.05
+------------------------------------------------------------
+Significant at α=0.05 (uncorrected): 1
+Expected false positives: 1.0
+
+This is the multiple testing problem!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Bonferroni Correction}
+\CommentTok{\# Divides α by number of tests {-} very conservative}
+
+\NormalTok{alpha }\OperatorTok{=} \FloatTok{0.05}
+\NormalTok{bonferroni\_alpha }\OperatorTok{=}\NormalTok{ alpha }\OperatorTok{/}\NormalTok{ n\_tests}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"BONFERRONI CORRECTION"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Original α: }\SpecialCharTok{\{}\NormalTok{alpha}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Bonferroni α: }\SpecialCharTok{\{}\NormalTok{bonferroni\_alpha}\SpecialCharTok{:.4f\}}\SpecialStringTok{ (α / }\SpecialCharTok{\{}\NormalTok{n\_tests}\SpecialCharTok{\}}\SpecialStringTok{)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+
+\CommentTok{\# Manual Bonferroni}
+\NormalTok{sig\_bonf\_manual }\OperatorTok{=}\NormalTok{ np.}\BuiltInTok{sum}\NormalTok{(p\_values }\OperatorTok{\textless{}}\NormalTok{ bonferroni\_alpha)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Significant (manual): }\SpecialCharTok{\{}\NormalTok{sig\_bonf\_manual}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Using scipy\textquotesingle{}s multipletests}
+\NormalTok{reject\_bonf, pvals\_corrected\_bonf, \_, \_ }\OperatorTok{=}\NormalTok{ multipletests(p\_values, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{, method}\OperatorTok{=}\StringTok{\textquotesingle{}bonferroni\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Significant (scipy): }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\BuiltInTok{sum}\NormalTok{(reject\_bonf)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Corrected p{-}values (first 5): }\SpecialCharTok{\{}\NormalTok{pvals\_corrected\_bonf[:}\DecValTok{5}\NormalTok{]}\SpecialCharTok{.}\BuiltInTok{round}\NormalTok{(}\DecValTok{4}\NormalTok{)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+BONFERRONI CORRECTION
+============================================================
+Original α: 0.05
+Bonferroni α: 0.0025 (α / 20)
+------------------------------------------------------------
+Significant (manual): 0
+Significant (scipy): 0
+
+Corrected p-values (first 5): [1. 1. 1. 1. 1.]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Benjamini{-}Hochberg Correction (FDR)}
+\CommentTok{\# Controls false discovery rate {-} less conservative, more power}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"BENJAMINI{-}HOCHBERG CORRECTION (FDR)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+
+\CommentTok{\# Using scipy\textquotesingle{}s multipletests}
+\NormalTok{reject\_bh, pvals\_corrected\_bh, \_, \_ }\OperatorTok{=}\NormalTok{ multipletests(p\_values, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{, method}\OperatorTok{=}\StringTok{\textquotesingle{}fdr\_bh\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Significant at FDR=0.05: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\BuiltInTok{sum}\NormalTok{(reject\_bh)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Corrected p{-}values (first 5): }\SpecialCharTok{\{}\NormalTok{pvals\_corrected\_bh[:}\DecValTok{5}\NormalTok{]}\SpecialCharTok{.}\BuiltInTok{round}\NormalTok{(}\DecValTok{4}\NormalTok{)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Explain the procedure}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{BH Procedure:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"1. Rank p{-}values from smallest to largest"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"2. Find largest k where p(k) ≤ (k/m) × α"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"3. Reject all hypotheses with rank ≤ k"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+BENJAMINI-HOCHBERG CORRECTION (FDR)
+============================================================
+Significant at FDR=0.05: 0
+
+Corrected p-values (first 5): [0.8644 0.9402 0.6209 0.9484 0.7372]
+
+BH Procedure:
+1. Rank p-values from smallest to largest
+2. Find largest k where p(k) ≤ (k/m) × α
+3. Reject all hypotheses with rank ≤ k
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualization: Comparing correction methods}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Plot 1: P{-}values comparison}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.arange(n\_tests)}
+\NormalTok{width }\OperatorTok{=} \FloatTok{0.25}
+
+\NormalTok{ax.bar(x }\OperatorTok{{-}}\NormalTok{ width, p\_values, width, label}\OperatorTok{=}\StringTok{\textquotesingle{}Original\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax.bar(x, pvals\_corrected\_bonf, width, label}\OperatorTok{=}\StringTok{\textquotesingle{}Bonferroni\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}coral\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax.bar(x }\OperatorTok{+}\NormalTok{ width, pvals\_corrected\_bh, width, label}\OperatorTok{=}\StringTok{\textquotesingle{}Benjamini{-}Hochberg\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}lightgreen\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax.axhline(}\FloatTok{0.05}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}α = 0.05\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Test Number\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}P{-}value\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}P{-}values: Original vs Corrected\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{ax.set\_ylim(}\DecValTok{0}\NormalTok{, }\FloatTok{1.1}\NormalTok{)}
+
+\CommentTok{\# Plot 2: Sorted p{-}values with BH threshold}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{sorted\_idx }\OperatorTok{=}\NormalTok{ np.argsort(p\_values)}
+\NormalTok{sorted\_pvals }\OperatorTok{=}\NormalTok{ p\_values[sorted\_idx]}
+\NormalTok{ranks }\OperatorTok{=}\NormalTok{ np.arange(}\DecValTok{1}\NormalTok{, n\_tests }\OperatorTok{+} \DecValTok{1}\NormalTok{)}
+\NormalTok{bh\_threshold }\OperatorTok{=}\NormalTok{ ranks }\OperatorTok{/}\NormalTok{ n\_tests }\OperatorTok{*} \FloatTok{0.05}
+
+\NormalTok{ax.scatter(ranks, sorted\_pvals, s}\OperatorTok{=}\DecValTok{100}\NormalTok{, c}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Sorted p{-}values\textquotesingle{}}\NormalTok{, zorder}\OperatorTok{=}\DecValTok{3}\NormalTok{)}
+\NormalTok{ax.plot(ranks, bh\_threshold, }\StringTok{\textquotesingle{}g{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}BH threshold: (k/m)×α\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axhline(}\FloatTok{0.05}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Original α = 0.05\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axhline(bonferroni\_alpha, color}\OperatorTok{=}\StringTok{\textquotesingle{}orange\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Bonferroni α = }\SpecialCharTok{\{}\NormalTok{bonferroni\_alpha}\SpecialCharTok{:.4f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Rank\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}P{-}value\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Benjamini{-}Hochberg Procedure\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{ax.set\_ylim(}\DecValTok{0}\NormalTok{, }\BuiltInTok{max}\NormalTok{(sorted\_pvals) }\OperatorTok{*} \FloatTok{1.1}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_005.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example with REAL effects mixed with null effects}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n\_total }\OperatorTok{=} \DecValTok{20}
+\NormalTok{n\_real }\OperatorTok{=} \DecValTok{5}  \CommentTok{\# 5 tests have real effects}
+
+\NormalTok{p\_values\_mixed }\OperatorTok{=}\NormalTok{ []}
+\NormalTok{true\_effects }\OperatorTok{=}\NormalTok{ []}
+
+\ControlFlowTok{for}\NormalTok{ i }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_total):}
+\NormalTok{    group1 }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{30}\NormalTok{)}
+    \ControlFlowTok{if}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ n\_real:}
+        \CommentTok{\# Real effect (mean difference = 1)}
+\NormalTok{        group2 }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{30}\NormalTok{)}
+\NormalTok{        true\_effects.append(}\VariableTok{True}\NormalTok{)}
+    \ControlFlowTok{else}\NormalTok{:}
+        \CommentTok{\# No effect}
+\NormalTok{        group2 }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{30}\NormalTok{)}
+\NormalTok{        true\_effects.append(}\VariableTok{False}\NormalTok{)}
+\NormalTok{    \_, p }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(group1, group2)}
+\NormalTok{    p\_values\_mixed.append(p)}
+
+\NormalTok{p\_values\_mixed }\OperatorTok{=}\NormalTok{ np.array(p\_values\_mixed)}
+\NormalTok{true\_effects }\OperatorTok{=}\NormalTok{ np.array(true\_effects)}
+
+\CommentTok{\# Apply corrections}
+\NormalTok{reject\_none }\OperatorTok{=}\NormalTok{ p\_values\_mixed }\OperatorTok{\textless{}} \FloatTok{0.05}
+\NormalTok{reject\_bonf, \_, \_, \_ }\OperatorTok{=}\NormalTok{ multipletests(p\_values\_mixed, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{, method}\OperatorTok{=}\StringTok{\textquotesingle{}bonferroni\textquotesingle{}}\NormalTok{)}
+\NormalTok{reject\_bh, \_, \_, \_ }\OperatorTok{=}\NormalTok{ multipletests(p\_values\_mixed, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{, method}\OperatorTok{=}\StringTok{\textquotesingle{}fdr\_bh\textquotesingle{}}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"COMPARISON WITH REAL EFFECTS"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Total tests: }\SpecialCharTok{\{}\NormalTok{n\_total}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Tests with real effects: }\SpecialCharTok{\{}\NormalTok{n\_real}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Tests with no effect: }\SpecialCharTok{\{}\NormalTok{n\_total }\OperatorTok{{-}}\NormalTok{ n\_real}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Method\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}True Pos\textquotesingle{}}\SpecialCharTok{:\textless{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}False Pos\textquotesingle{}}\SpecialCharTok{:\textless{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Power\textquotesingle{}}\SpecialCharTok{:\textless{}10\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+
+\ControlFlowTok{for}\NormalTok{ name, reject }\KeywordTok{in}\NormalTok{ [(}\StringTok{\textquotesingle{}No correction\textquotesingle{}}\NormalTok{, reject\_none), }
+\NormalTok{                     (}\StringTok{\textquotesingle{}Bonferroni\textquotesingle{}}\NormalTok{, reject\_bonf), }
+\NormalTok{                     (}\StringTok{\textquotesingle{}Benjamini{-}Hochberg\textquotesingle{}}\NormalTok{, reject\_bh)]:}
+\NormalTok{    tp }\OperatorTok{=}\NormalTok{ np.}\BuiltInTok{sum}\NormalTok{(reject }\OperatorTok{\&}\NormalTok{ true\_effects)}
+\NormalTok{    fp }\OperatorTok{=}\NormalTok{ np.}\BuiltInTok{sum}\NormalTok{(reject }\OperatorTok{\&} \OperatorTok{\textasciitilde{}}\NormalTok{true\_effects)}
+\NormalTok{    power }\OperatorTok{=}\NormalTok{ tp }\OperatorTok{/}\NormalTok{ n\_real }\OperatorTok{*} \DecValTok{100}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{name}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{tp}\SpecialCharTok{:\textless{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{fp}\SpecialCharTok{:\textless{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{power}\SpecialCharTok{:\textless{}10.1f\}}\SpecialStringTok{\%"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"True Positives = correctly identified real effects"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"False Positives = incorrectly rejected null hypotheses"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Power = True Positives / Real Effects"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+COMPARISON WITH REAL EFFECTS
+============================================================
+Total tests: 20
+Tests with real effects: 5
+Tests with no effect: 15
+------------------------------------------------------------
+Method               True Pos     False Pos    Power     
+------------------------------------------------------------
+No correction        5            1            100.0     %
+Bonferroni           5            0            100.0     %
+Benjamini-Hochberg   5            1            100.0     %
+------------------------------------------------------------
+True Positives = correctly identified real effects
+False Positives = incorrectly rejected null hypotheses
+Power = True Positives / Real Effects
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 9: Multiple Testing Corrections]
+
+\textbf{9.1} In the iris dataset,
+perform t-tests comparing each species
+pair for
+\texttt{sepal\_\allowbreak{}length} (3
+tests total). Apply both Bonferroni and
+BH corrections. How do the conclusions
+change?
+
+\textbf{9.2} Generate 100 random t-tests
+where all null hypotheses are true (no
+real effects). How many false positives
+do you get with no correction,
+Bonferroni, and BH?
+
+\textbf{9.3} When would you choose
+Bonferroni over Benjamini-Hochberg?
+Write your answer in comments.
+
+\end{exbox}
+
+\subsection{Choosing the Right Test}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3767}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2522}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3511}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Comparison
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Parametric Test
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Non-Parametric Alternative
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+One sample vs. value & One-sample t-test
+& Wilcoxon signed-rank \\
+Two independent samples & Two-sample
+t-test & Mann-Whitney U \\
+Two paired samples & Paired t-test &
+Wilcoxon signed-rank \\
+3+ independent samples & One-way ANOVA &
+Kruskal-Wallis \\
+Categorical independence & --- &
+Chi-square test \\
+\end{longtable}
+
+\textbf{Use non-parametric tests when:}
+
+\begin{itemize}
+\tightlist
+\item
+  Data are not normally distributed
+\item
+  Sample sizes are small (n \textless{}
+  30)
+\item
+  Data contain outliers
+\item
+  Data are ordinal (ranked)
+\item
+  You want more robust results
+\end{itemize}
+
+\begin{exbox}[Exercise 10: Choosing the Right Test]
+
+For each scenario below, identify the
+appropriate test and justify your
+choice:
+
+\textbf{10.1} Compare exam scores
+between two classrooms (n=50 each,
+scores approximately normal).
+
+\textbf{10.2} Compare customer
+satisfaction ratings (1-5 scale) between
+three stores.
+
+\textbf{10.3} Test if a training program
+improved employee performance (same
+employees measured before and after,
+highly skewed data).
+
+\textbf{10.4} Investigate whether
+product preference is related to age
+group.
+
+\end{exbox}
+
+\subsection{Summary}
+
+\textbf{Key points:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Always check assumptions before
+  choosing a test
+\item
+  Report effect sizes alongside p-values
+\item
+  Consider multiple testing corrections
+  when running many tests
+\item
+  Non-parametric tests are safer but may
+  have less power
+\item
+  Visualize your data before testing
+\end{enumerate}
+
+\textbf{Essential scipy.stats
+functions:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{stats.ttest\_1samp(a, popmean)           }\CommentTok{\# One{-}sample t{-}test}
+\NormalTok{stats.ttest\_ind(a, b)                    }\CommentTok{\# Two{-}sample t{-}test}
+\NormalTok{stats.ttest\_rel(a, b)                    }\CommentTok{\# Paired t{-}test}
+\NormalTok{stats.f\_oneway(}\OperatorTok{*}\NormalTok{groups)                  }\CommentTok{\# One{-}way ANOVA}
+\NormalTok{stats.wilcoxon(a, b)                     }\CommentTok{\# Wilcoxon signed{-}rank}
+\NormalTok{stats.mannwhitneyu(a, b)                 }\CommentTok{\# Mann{-}Whitney U}
+\NormalTok{stats.kruskal(}\OperatorTok{*}\NormalTok{groups)                   }\CommentTok{\# Kruskal{-}Wallis}
+\NormalTok{stats.chi2\_contingency(table)            }\CommentTok{\# Chi{-}square independence}
+\end{Highlighting}
+\end{Shaded}
+
+\section{Parametric vs Non-Parametric
+Tests: Statistical Power Comparison}
+
+This notebook demonstrates a fundamental
+principle in hypothesis testing:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{When assumptions are met}:
+  Parametric tests have MORE power than
+  non-parametric tests
+\item
+  \textbf{When assumptions are
+  violated}: Non-parametric tests can be
+  MORE reliable
+\end{enumerate}
+
+\subsection{What is Statistical Power?}
+
+\textbf{Power} = Probability of
+detecting a true effect (rejecting H₀
+when it\textquotesingle s false)
+
+\begin{itemize}
+\tightlist
+\item
+  Power = 1 - β (where β is the Type II
+  error rate)
+\item
+  Higher power means better ability to
+  detect real differences
+\item
+  We want power ≥ 0.80 in most studies
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+\ImportTok{from}\NormalTok{ scipy }\ImportTok{import}\NormalTok{ stats}
+\ImportTok{import}\NormalTok{ warnings}
+\NormalTok{warnings.filterwarnings(}\StringTok{\textquotesingle{}ignore\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{plt.style.use(}\StringTok{\textquotesingle{}seaborn{-}v0\_8{-}whitegrid\textquotesingle{}}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{When Assumptions Are Met
+(Normal Data)}
+
+When data is normally distributed, the
+\textbf{t-test} (parametric) has higher
+power than the \textbf{Mann-Whitney U
+test} (non-parametric).
+
+\subsubsection{Why?}
+
+\begin{itemize}
+\tightlist
+\item
+  Parametric tests use ALL information
+  in the data (actual values)
+\item
+  Non-parametric tests use only RANKS,
+  discarding magnitude information
+\item
+  When normality holds, this extra
+  information gives parametric tests an
+  advantage
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ power\_simulation\_normal(n\_samples, effect\_size, n\_simulations}\OperatorTok{=}\DecValTok{1000}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{):}
+    \CommentTok{"""}
+\CommentTok{    Simulate power for t{-}test vs Mann{-}Whitney with NORMAL data.}
+\CommentTok{    }
+\CommentTok{    Parameters:}
+\CommentTok{    {-} n\_samples: sample size per group}
+\CommentTok{    {-} effect\_size: Cohen\textquotesingle{}s d (difference in means / SD)}
+\CommentTok{    {-} n\_simulations: number of simulations}
+\CommentTok{    {-} alpha: significance level}
+\CommentTok{    }
+\CommentTok{    Returns:}
+\CommentTok{    {-} power\_ttest, power\_mannwhitney}
+\CommentTok{    """}
+\NormalTok{    ttest\_significant }\OperatorTok{=} \DecValTok{0}
+\NormalTok{    mannwhitney\_significant }\OperatorTok{=} \DecValTok{0}
+    
+    \ControlFlowTok{for}\NormalTok{ \_ }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_simulations):}
+        \CommentTok{\# Generate normal data with a real effect}
+\NormalTok{        group1 }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, n\_samples)}
+\NormalTok{        group2 }\OperatorTok{=}\NormalTok{ np.random.normal(effect\_size, }\DecValTok{1}\NormalTok{, n\_samples)  }\CommentTok{\# Shifted by effect\_size}
+        
+        \CommentTok{\# Parametric: t{-}test}
+\NormalTok{        \_, p\_ttest }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(group1, group2)}
+        \ControlFlowTok{if}\NormalTok{ p\_ttest }\OperatorTok{\textless{}}\NormalTok{ alpha:}
+\NormalTok{            ttest\_significant }\OperatorTok{+=} \DecValTok{1}
+        
+        \CommentTok{\# Non{-}parametric: Mann{-}Whitney U}
+\NormalTok{        \_, p\_mannwhitney }\OperatorTok{=}\NormalTok{ stats.mannwhitneyu(group1, group2, alternative}\OperatorTok{=}\StringTok{\textquotesingle{}two{-}sided\textquotesingle{}}\NormalTok{)}
+        \ControlFlowTok{if}\NormalTok{ p\_mannwhitney }\OperatorTok{\textless{}}\NormalTok{ alpha:}
+\NormalTok{            mannwhitney\_significant }\OperatorTok{+=} \DecValTok{1}
+    
+\NormalTok{    power\_ttest }\OperatorTok{=}\NormalTok{ ttest\_significant }\OperatorTok{/}\NormalTok{ n\_simulations}
+\NormalTok{    power\_mannwhitney }\OperatorTok{=}\NormalTok{ mannwhitney\_significant }\OperatorTok{/}\NormalTok{ n\_simulations}
+    
+    \ControlFlowTok{return}\NormalTok{ power\_ttest, power\_mannwhitney}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Demonstrate with normal data}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"NORMAL DATA: Parametric vs Non{-}Parametric Power"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Data: Both groups from Normal distributions"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Effect size: Cohen\textquotesingle{}s d = 0.5 (medium effect)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+
+\NormalTok{sample\_sizes }\OperatorTok{=}\NormalTok{ [}\DecValTok{10}\NormalTok{, }\DecValTok{20}\NormalTok{, }\DecValTok{30}\NormalTok{, }\DecValTok{50}\NormalTok{, }\DecValTok{100}\NormalTok{]}
+\NormalTok{effect\_size }\OperatorTok{=} \FloatTok{0.5}  \CommentTok{\# Medium effect}
+
+\NormalTok{results\_normal }\OperatorTok{=}\NormalTok{ []}
+\ControlFlowTok{for}\NormalTok{ n }\KeywordTok{in}\NormalTok{ sample\_sizes:}
+\NormalTok{    power\_t, power\_mw }\OperatorTok{=}\NormalTok{ power\_simulation\_normal(n, effect\_size, n\_simulations}\OperatorTok{=}\DecValTok{2000}\NormalTok{)}
+\NormalTok{    results\_normal.append((n, power\_t, power\_mw))}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"n = }\SpecialCharTok{\{}\NormalTok{n}\SpecialCharTok{:3d\}}\SpecialStringTok{: t{-}test power = }\SpecialCharTok{\{}\NormalTok{power\_t}\SpecialCharTok{:.3f\}}\SpecialStringTok{, Mann{-}Whitney power = }\SpecialCharTok{\{}\NormalTok{power\_mw}\SpecialCharTok{:.3f\}}\SpecialStringTok{, "}
+          \SpecialStringTok{f"Difference = }\SpecialCharTok{\{}\NormalTok{power\_t }\OperatorTok{{-}}\NormalTok{ power\_mw}\SpecialCharTok{:+.3f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{→ The t{-}test consistently has HIGHER power with normal data!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+NORMAL DATA: Parametric vs Non-Parametric Power
+============================================================
+
+Data: Both groups from Normal distributions
+Effect size: Cohen's d = 0.5 (medium effect)
+------------------------------------------------------------
+n =  10: t-test power = 0.198, Mann-Whitney power = 0.168, Difference = +0.030
+n =  20: t-test power = 0.357, Mann-Whitney power = 0.340, Difference = +0.018
+n =  30: t-test power = 0.486, Mann-Whitney power = 0.469, Difference = +0.017
+n =  50: t-test power = 0.715, Mann-Whitney power = 0.677, Difference = +0.038
+n = 100: t-test power = 0.938, Mann-Whitney power = 0.931, Difference = +0.007
+
+→ The t-test consistently has HIGHER power with normal data!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize the power comparison}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Plot 1: Power curves}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{sizes }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{0}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_normal]}
+\NormalTok{power\_t }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{1}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_normal]}
+\NormalTok{power\_mw }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{2}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_normal]}
+
+\NormalTok{ax1.plot(sizes, power\_t, }\StringTok{\textquotesingle{}b{-}o\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}t{-}test (parametric)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.plot(sizes, power\_mw, }\StringTok{\textquotesingle{}r{-}{-}s\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Mann{-}Whitney (non{-}parametric)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.axhline(y}\OperatorTok{=}\FloatTok{0.8}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Target power (0.80)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Sample Size (per group)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Statistical Power\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Power Comparison: NORMAL Data (d=0.5)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax1.legend(loc}\OperatorTok{=}\StringTok{\textquotesingle{}lower right\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_ylim(}\DecValTok{0}\NormalTok{, }\FloatTok{1.05}\NormalTok{)}
+\NormalTok{ax1.grid(}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{)}
+
+\CommentTok{\# Plot 2: Example normal distributions}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.linspace(}\OperatorTok{{-}}\DecValTok{4}\NormalTok{, }\DecValTok{5}\NormalTok{, }\DecValTok{200}\NormalTok{)}
+\NormalTok{ax2.fill\_between(x, stats.norm.pdf(x, }\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{), alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Group 1 (μ=0)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.fill\_between(x, stats.norm.pdf(x, }\FloatTok{0.5}\NormalTok{, }\DecValTok{1}\NormalTok{), alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Group 2 (μ=0.5)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}Value\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Normal Distributions (Effect size d=0.5)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax2.legend()}
+\NormalTok{ax2.set\_xlim(}\OperatorTok{{-}}\DecValTok{4}\NormalTok{, }\DecValTok{5}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{✓ With normal data, t{-}test reaches 80\% power with smaller samples"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"  This efficiency advantage is why we prefer parametric tests when assumptions hold"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_006.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+✓ With normal data, t-test reaches 80% power with smaller samples
+  This efficiency advantage is why we prefer parametric tests when assumptions hold
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{When Assumptions Are
+Violated (Non-Normal Data)}
+
+When data is heavily skewed or has
+outliers, the \textbf{t-test} can:
+
+\begin{itemize}
+\tightlist
+\item
+  Have inflated Type I error (too many
+  false positives)
+\item
+  Lose power due to outlier influence
+\item
+  Give misleading results
+\end{itemize}
+
+The \textbf{Mann-Whitney U test} is
+robust because it uses ranks, making it
+insensitive to extreme values.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ power\_simulation\_skewed(n\_samples, location\_shift, n\_simulations}\OperatorTok{=}\DecValTok{1000}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{):}
+    \CommentTok{"""}
+\CommentTok{    Simulate power for t{-}test vs Mann{-}Whitney with SKEWED data (exponential).}
+\CommentTok{    }
+\CommentTok{    The exponential distribution is heavily right{-}skewed, violating normality.}
+\CommentTok{    """}
+\NormalTok{    ttest\_significant }\OperatorTok{=} \DecValTok{0}
+\NormalTok{    mannwhitney\_significant }\OperatorTok{=} \DecValTok{0}
+    
+    \ControlFlowTok{for}\NormalTok{ \_ }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_simulations):}
+        \CommentTok{\# Generate exponential (heavily skewed) data}
+\NormalTok{        group1 }\OperatorTok{=}\NormalTok{ np.random.exponential(scale}\OperatorTok{=}\FloatTok{1.0}\NormalTok{, size}\OperatorTok{=}\NormalTok{n\_samples)}
+\NormalTok{        group2 }\OperatorTok{=}\NormalTok{ np.random.exponential(scale}\OperatorTok{=}\FloatTok{1.0}\NormalTok{, size}\OperatorTok{=}\NormalTok{n\_samples) }\OperatorTok{+}\NormalTok{ location\_shift}
+        
+        \CommentTok{\# Parametric: t{-}test}
+\NormalTok{        \_, p\_ttest }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(group1, group2)}
+        \ControlFlowTok{if}\NormalTok{ p\_ttest }\OperatorTok{\textless{}}\NormalTok{ alpha:}
+\NormalTok{            ttest\_significant }\OperatorTok{+=} \DecValTok{1}
+        
+        \CommentTok{\# Non{-}parametric: Mann{-}Whitney U}
+\NormalTok{        \_, p\_mannwhitney }\OperatorTok{=}\NormalTok{ stats.mannwhitneyu(group1, group2, alternative}\OperatorTok{=}\StringTok{\textquotesingle{}two{-}sided\textquotesingle{}}\NormalTok{)}
+        \ControlFlowTok{if}\NormalTok{ p\_mannwhitney }\OperatorTok{\textless{}}\NormalTok{ alpha:}
+\NormalTok{            mannwhitney\_significant }\OperatorTok{+=} \DecValTok{1}
+    
+\NormalTok{    power\_ttest }\OperatorTok{=}\NormalTok{ ttest\_significant }\OperatorTok{/}\NormalTok{ n\_simulations}
+\NormalTok{    power\_mannwhitney }\OperatorTok{=}\NormalTok{ mannwhitney\_significant }\OperatorTok{/}\NormalTok{ n\_simulations}
+    
+    \ControlFlowTok{return}\NormalTok{ power\_ttest, power\_mannwhitney}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Demonstrate with skewed data}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"SKEWED DATA: Parametric vs Non{-}Parametric Power"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Data: Both groups from Exponential distributions (heavily right{-}skewed)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Location shift: 0.5 units"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+
+\NormalTok{sample\_sizes }\OperatorTok{=}\NormalTok{ [}\DecValTok{10}\NormalTok{, }\DecValTok{20}\NormalTok{, }\DecValTok{30}\NormalTok{, }\DecValTok{50}\NormalTok{, }\DecValTok{100}\NormalTok{]}
+\NormalTok{location\_shift }\OperatorTok{=} \FloatTok{0.5}
+
+\NormalTok{results\_skewed }\OperatorTok{=}\NormalTok{ []}
+\ControlFlowTok{for}\NormalTok{ n }\KeywordTok{in}\NormalTok{ sample\_sizes:}
+\NormalTok{    power\_t, power\_mw }\OperatorTok{=}\NormalTok{ power\_simulation\_skewed(n, location\_shift, n\_simulations}\OperatorTok{=}\DecValTok{2000}\NormalTok{)}
+\NormalTok{    results\_skewed.append((n, power\_t, power\_mw))}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"n = }\SpecialCharTok{\{}\NormalTok{n}\SpecialCharTok{:3d\}}\SpecialStringTok{: t{-}test power = }\SpecialCharTok{\{}\NormalTok{power\_t}\SpecialCharTok{:.3f\}}\SpecialStringTok{, Mann{-}Whitney power = }\SpecialCharTok{\{}\NormalTok{power\_mw}\SpecialCharTok{:.3f\}}\SpecialStringTok{, "}
+          \SpecialStringTok{f"Difference = }\SpecialCharTok{\{}\NormalTok{power\_mw }\OperatorTok{{-}}\NormalTok{ power\_t}\SpecialCharTok{:+.3f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{→ Mann{-}Whitney has HIGHER power with skewed data!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+SKEWED DATA: Parametric vs Non-Parametric Power
+============================================================
+
+Data: Both groups from Exponential distributions (heavily right-skewed)
+Location shift: 0.5 units
+------------------------------------------------------------
+n =  10: t-test power = 0.221, Mann-Whitney power = 0.321, Difference = +0.100
+n =  20: t-test power = 0.368, Mann-Whitney power = 0.581, Difference = +0.213
+n =  30: t-test power = 0.506, Mann-Whitney power = 0.767, Difference = +0.261
+n =  50: t-test power = 0.704, Mann-Whitney power = 0.936, Difference = +0.232
+n = 100: t-test power = 0.937, Mann-Whitney power = 0.998, Difference = +0.060
+
+→ Mann-Whitney has HIGHER power with skewed data!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize the comparison for skewed data}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Plot 1: Power curves}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{sizes }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{0}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_skewed]}
+\NormalTok{power\_t }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{1}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_skewed]}
+\NormalTok{power\_mw }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{2}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_skewed]}
+
+\NormalTok{ax1.plot(sizes, power\_t, }\StringTok{\textquotesingle{}b{-}o\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}t{-}test (parametric)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.plot(sizes, power\_mw, }\StringTok{\textquotesingle{}r{-}{-}s\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Mann{-}Whitney (non{-}parametric)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.axhline(y}\OperatorTok{=}\FloatTok{0.8}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Target power (0.80)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Sample Size (per group)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Statistical Power\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Power Comparison: SKEWED Data (Exponential)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax1.legend(loc}\OperatorTok{=}\StringTok{\textquotesingle{}lower right\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_ylim(}\DecValTok{0}\NormalTok{, }\FloatTok{1.05}\NormalTok{)}
+\NormalTok{ax1.grid(}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{)}
+
+\CommentTok{\# Plot 2: Example skewed distributions}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{6}\NormalTok{, }\DecValTok{200}\NormalTok{)}
+\NormalTok{ax2.fill\_between(x, stats.expon.pdf(x, scale}\OperatorTok{=}\DecValTok{1}\NormalTok{), alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Group 1\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.fill\_between(x, stats.expon.pdf(x }\OperatorTok{{-}} \FloatTok{0.5}\NormalTok{, scale}\OperatorTok{=}\DecValTok{1}\NormalTok{) }\OperatorTok{*}\NormalTok{ (x }\OperatorTok{\textgreater{}=} \FloatTok{0.5}\NormalTok{), alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Group 2 (shifted)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}Value\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Exponential Distributions (Heavily Right{-}Skewed)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax2.legend()}
+\NormalTok{ax2.set\_xlim(}\DecValTok{0}\NormalTok{, }\DecValTok{6}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{✓ With skewed data, Mann{-}Whitney outperforms the t{-}test!"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"  The t{-}test\textquotesingle{}s assumptions are violated, reducing its effectiveness"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_007.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+✓ With skewed data, Mann-Whitney outperforms the t-test!
+  The t-test's assumptions are violated, reducing its effectiveness
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Data with Outliers}
+
+Outliers can severely affect the t-test
+because it uses means and standard
+deviations. Mann-Whitney is robust
+because ranks are not affected by
+extreme values.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ power\_simulation\_outliers(n\_samples, effect\_size, outlier\_prob}\OperatorTok{=}\FloatTok{0.1}\NormalTok{, outlier\_multiplier}\OperatorTok{=}\DecValTok{10}\NormalTok{,}
+\NormalTok{                               n\_simulations}\OperatorTok{=}\DecValTok{1000}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{):}
+    \CommentTok{"""}
+\CommentTok{    Simulate power with normal data CONTAMINATED by outliers.}
+\CommentTok{    """}
+\NormalTok{    ttest\_significant }\OperatorTok{=} \DecValTok{0}
+\NormalTok{    mannwhitney\_significant }\OperatorTok{=} \DecValTok{0}
+    
+    \ControlFlowTok{for}\NormalTok{ \_ }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_simulations):}
+        \CommentTok{\# Generate normal data}
+\NormalTok{        group1 }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, n\_samples)}
+\NormalTok{        group2 }\OperatorTok{=}\NormalTok{ np.random.normal(effect\_size, }\DecValTok{1}\NormalTok{, n\_samples)}
+        
+        \CommentTok{\# Add outliers to both groups}
+\NormalTok{        outlier\_mask1 }\OperatorTok{=}\NormalTok{ np.random.random(n\_samples) }\OperatorTok{\textless{}}\NormalTok{ outlier\_prob}
+\NormalTok{        outlier\_mask2 }\OperatorTok{=}\NormalTok{ np.random.random(n\_samples) }\OperatorTok{\textless{}}\NormalTok{ outlier\_prob}
+\NormalTok{        group1[outlier\_mask1] }\OperatorTok{*=}\NormalTok{ outlier\_multiplier }\OperatorTok{*}\NormalTok{ np.random.choice([}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{], size}\OperatorTok{=}\NormalTok{outlier\_mask1.}\BuiltInTok{sum}\NormalTok{())}
+\NormalTok{        group2[outlier\_mask2] }\OperatorTok{*=}\NormalTok{ outlier\_multiplier }\OperatorTok{*}\NormalTok{ np.random.choice([}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{], size}\OperatorTok{=}\NormalTok{outlier\_mask2.}\BuiltInTok{sum}\NormalTok{())}
+        
+        \CommentTok{\# Parametric: t{-}test}
+\NormalTok{        \_, p\_ttest }\OperatorTok{=}\NormalTok{ stats.ttest\_ind(group1, group2)}
+        \ControlFlowTok{if}\NormalTok{ p\_ttest }\OperatorTok{\textless{}}\NormalTok{ alpha:}
+\NormalTok{            ttest\_significant }\OperatorTok{+=} \DecValTok{1}
+        
+        \CommentTok{\# Non{-}parametric: Mann{-}Whitney U}
+\NormalTok{        \_, p\_mannwhitney }\OperatorTok{=}\NormalTok{ stats.mannwhitneyu(group1, group2, alternative}\OperatorTok{=}\StringTok{\textquotesingle{}two{-}sided\textquotesingle{}}\NormalTok{)}
+        \ControlFlowTok{if}\NormalTok{ p\_mannwhitney }\OperatorTok{\textless{}}\NormalTok{ alpha:}
+\NormalTok{            mannwhitney\_significant }\OperatorTok{+=} \DecValTok{1}
+    
+\NormalTok{    power\_ttest }\OperatorTok{=}\NormalTok{ ttest\_significant }\OperatorTok{/}\NormalTok{ n\_simulations}
+\NormalTok{    power\_mannwhitney }\OperatorTok{=}\NormalTok{ mannwhitney\_significant }\OperatorTok{/}\NormalTok{ n\_simulations}
+    
+    \ControlFlowTok{return}\NormalTok{ power\_ttest, power\_mannwhitney}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Demonstrate with outliers}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"DATA WITH OUTLIERS: Parametric vs Non{-}Parametric Power"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Data: Normal distributions with 10}\SpecialCharTok{\% o}\StringTok{utliers (10x magnitude)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Effect size: Cohen\textquotesingle{}s d = 0.5"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+
+\NormalTok{sample\_sizes }\OperatorTok{=}\NormalTok{ [}\DecValTok{10}\NormalTok{, }\DecValTok{20}\NormalTok{, }\DecValTok{30}\NormalTok{, }\DecValTok{50}\NormalTok{, }\DecValTok{100}\NormalTok{]}
+\NormalTok{effect\_size }\OperatorTok{=} \FloatTok{0.5}
+
+\NormalTok{results\_outliers }\OperatorTok{=}\NormalTok{ []}
+\ControlFlowTok{for}\NormalTok{ n }\KeywordTok{in}\NormalTok{ sample\_sizes:}
+\NormalTok{    power\_t, power\_mw }\OperatorTok{=}\NormalTok{ power\_simulation\_outliers(n, effect\_size, n\_simulations}\OperatorTok{=}\DecValTok{2000}\NormalTok{)}
+\NormalTok{    results\_outliers.append((n, power\_t, power\_mw))}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"n = }\SpecialCharTok{\{}\NormalTok{n}\SpecialCharTok{:3d\}}\SpecialStringTok{: t{-}test power = }\SpecialCharTok{\{}\NormalTok{power\_t}\SpecialCharTok{:.3f\}}\SpecialStringTok{, Mann{-}Whitney power = }\SpecialCharTok{\{}\NormalTok{power\_mw}\SpecialCharTok{:.3f\}}\SpecialStringTok{, "}
+          \SpecialStringTok{f"Difference = }\SpecialCharTok{\{}\NormalTok{power\_mw }\OperatorTok{{-}}\NormalTok{ power\_t}\SpecialCharTok{:+.3f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{→ Mann{-}Whitney is MORE ROBUST to outliers!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+DATA WITH OUTLIERS: Parametric vs Non-Parametric Power
+============================================================
+
+Data: Normal distributions with 10% outliers (10x magnitude)
+Effect size: Cohen's d = 0.5
+------------------------------------------------------------
+n =  10: t-test power = 0.070, Mann-Whitney power = 0.119, Difference = +0.049
+n =  20: t-test power = 0.080, Mann-Whitney power = 0.221, Difference = +0.142
+n =  30: t-test power = 0.111, Mann-Whitney power = 0.315, Difference = +0.204
+n =  50: t-test power = 0.124, Mann-Whitney power = 0.513, Difference = +0.389
+n = 100: t-test power = 0.167, Mann-Whitney power = 0.794, Difference = +0.627
+
+→ Mann-Whitney is MORE ROBUST to outliers!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize outlier contamination effect}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Plot 1: Power curves with outliers}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{sizes }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{0}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_outliers]}
+\NormalTok{power\_t }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{1}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_outliers]}
+\NormalTok{power\_mw }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{2}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_outliers]}
+
+\NormalTok{ax1.plot(sizes, power\_t, }\StringTok{\textquotesingle{}b{-}o\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}t{-}test (parametric)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.plot(sizes, power\_mw, }\StringTok{\textquotesingle{}r{-}{-}s\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Mann{-}Whitney (non{-}parametric)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.axhline(y}\OperatorTok{=}\FloatTok{0.8}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Target power (0.80)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Sample Size (per group)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Statistical Power\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Power Comparison: Data with OUTLIERS (10\%)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax1.legend(loc}\OperatorTok{=}\StringTok{\textquotesingle{}lower right\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_ylim(}\DecValTok{0}\NormalTok{, }\FloatTok{1.05}\NormalTok{)}
+\NormalTok{ax1.grid(}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{)}
+
+\CommentTok{\# Plot 2: Example data with outliers}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{np.random.seed(}\DecValTok{123}\NormalTok{)}
+\NormalTok{example\_data }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{50}\NormalTok{)}
+\NormalTok{outlier\_idx }\OperatorTok{=}\NormalTok{ np.random.choice(}\DecValTok{50}\NormalTok{, }\DecValTok{5}\NormalTok{, replace}\OperatorTok{=}\VariableTok{False}\NormalTok{)}
+\NormalTok{example\_data[outlier\_idx] }\OperatorTok{*=} \DecValTok{10} \OperatorTok{*}\NormalTok{ np.random.choice([}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{], size}\OperatorTok{=}\DecValTok{5}\NormalTok{)}
+
+\NormalTok{ax2.hist(example\_data, bins}\OperatorTok{=}\DecValTok{20}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}black\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax2.axvline(np.mean(example\_data), color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Mean = }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(example\_data)}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.axvline(np.median(example\_data), color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Median = }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{median(example\_data)}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}Value\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Frequency\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Data with Outliers: Mean vs Median\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax2.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{✓ Outliers pull the mean away from the center"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"  The median (used by rank{-}based tests) is unaffected!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_008.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+✓ Outliers pull the mean away from the center
+  The median (used by rank-based tests) is unaffected!
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Summary Comparison}
+
+Let\textquotesingle s compare all three
+scenarios side by side.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Create comprehensive comparison figure}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{3}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{16}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\NormalTok{scenarios }\OperatorTok{=}\NormalTok{ [}
+\NormalTok{    (}\StringTok{\textquotesingle{}Normal Data}\CharTok{\textbackslash{}n}\StringTok{(Assumptions MET)\textquotesingle{}}\NormalTok{, results\_normal, }\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{),}
+\NormalTok{    (}\StringTok{\textquotesingle{}Skewed Data}\CharTok{\textbackslash{}n}\StringTok{(Assumptions VIOLATED)\textquotesingle{}}\NormalTok{, results\_skewed, }\StringTok{\textquotesingle{}orange\textquotesingle{}}\NormalTok{),}
+\NormalTok{    (}\StringTok{\textquotesingle{}Data with Outliers}\CharTok{\textbackslash{}n}\StringTok{(Assumptions VIOLATED)\textquotesingle{}}\NormalTok{, results\_outliers, }\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{)}
+\NormalTok{]}
+
+\ControlFlowTok{for}\NormalTok{ ax, (title, results, color) }\KeywordTok{in} \BuiltInTok{zip}\NormalTok{(axes, scenarios):}
+\NormalTok{    sizes }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{0}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results]}
+\NormalTok{    power\_t }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{1}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results]}
+\NormalTok{    power\_mw }\OperatorTok{=}\NormalTok{ [r[}\DecValTok{2}\NormalTok{] }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results]}
+    
+\NormalTok{    ax.plot(sizes, power\_t, }\StringTok{\textquotesingle{}b{-}o\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}t{-}test\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.plot(sizes, power\_mw, }\StringTok{\textquotesingle{}r{-}{-}s\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, markersize}\OperatorTok{=}\DecValTok{8}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Mann{-}Whitney\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.axhline(y}\OperatorTok{=}\FloatTok{0.8}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}gray\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{1.5}\NormalTok{)}
+\NormalTok{    ax.set\_xlabel(}\StringTok{\textquotesingle{}Sample Size (per group)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{11}\NormalTok{)}
+\NormalTok{    ax.set\_ylabel(}\StringTok{\textquotesingle{}Statistical Power\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{11}\NormalTok{)}
+\NormalTok{    ax.set\_title(title, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{, color}\OperatorTok{=}\NormalTok{color, fontweight}\OperatorTok{=}\StringTok{\textquotesingle{}bold\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.legend(loc}\OperatorTok{=}\StringTok{\textquotesingle{}lower right\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.set\_ylim(}\DecValTok{0}\NormalTok{, }\FloatTok{1.05}\NormalTok{)}
+\NormalTok{    ax.grid(}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{)}
+    
+    \CommentTok{\# Shade winner region}
+\NormalTok{    winner }\OperatorTok{=} \StringTok{\textquotesingle{}t{-}test\textquotesingle{}} \ControlFlowTok{if}\NormalTok{ np.mean(power\_t) }\OperatorTok{\textgreater{}}\NormalTok{ np.mean(power\_mw) }\ControlFlowTok{else} \StringTok{\textquotesingle{}Mann{-}Whitney\textquotesingle{}}
+\NormalTok{    ax.text(}\FloatTok{0.5}\NormalTok{, }\FloatTok{0.02}\NormalTok{, }\SpecialStringTok{f\textquotesingle{}Winner: }\SpecialCharTok{\{}\NormalTok{winner}\SpecialCharTok{\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{, transform}\OperatorTok{=}\NormalTok{ax.transAxes, }
+\NormalTok{            ha}\OperatorTok{=}\StringTok{\textquotesingle{}center\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{11}\NormalTok{, fontweight}\OperatorTok{=}\StringTok{\textquotesingle{}bold\textquotesingle{}}\NormalTok{,}
+\NormalTok{            bbox}\OperatorTok{=}\BuiltInTok{dict}\NormalTok{(boxstyle}\OperatorTok{=}\StringTok{\textquotesingle{}round\textquotesingle{}}\NormalTok{, facecolor}\OperatorTok{=}\StringTok{\textquotesingle{}wheat\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.8}\NormalTok{))}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch6_009.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Quantify power advantage}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"POWER ADVANTAGE SUMMARY"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{70}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Average power at n=30 for each scenario:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{70}\NormalTok{)}
+
+\CommentTok{\# Get n=30 results}
+\NormalTok{n30\_normal }\OperatorTok{=}\NormalTok{ [r }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_normal }\ControlFlowTok{if}\NormalTok{ r[}\DecValTok{0}\NormalTok{] }\OperatorTok{==} \DecValTok{30}\NormalTok{][}\DecValTok{0}\NormalTok{]}
+\NormalTok{n30\_skewed }\OperatorTok{=}\NormalTok{ [r }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_skewed }\ControlFlowTok{if}\NormalTok{ r[}\DecValTok{0}\NormalTok{] }\OperatorTok{==} \DecValTok{30}\NormalTok{][}\DecValTok{0}\NormalTok{]}
+\NormalTok{n30\_outliers }\OperatorTok{=}\NormalTok{ [r }\ControlFlowTok{for}\NormalTok{ r }\KeywordTok{in}\NormalTok{ results\_outliers }\ControlFlowTok{if}\NormalTok{ r[}\DecValTok{0}\NormalTok{] }\OperatorTok{==} \DecValTok{30}\NormalTok{][}\DecValTok{0}\NormalTok{]}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Scenario\textquotesingle{}}\SpecialCharTok{:\textless{}30\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}t{-}test\textquotesingle{}}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Mann{-}Whitney\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Better Test\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{70}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Normal data (assumptions met)\textquotesingle{}}\SpecialCharTok{:\textless{}30\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{n30\_normal[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{n30\_normal[}\DecValTok{2}\NormalTok{]}\SpecialCharTok{:\textgreater{}15.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}t{-}test\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Skewed data\textquotesingle{}}\SpecialCharTok{:\textless{}30\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{n30\_skewed[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{n30\_skewed[}\DecValTok{2}\NormalTok{]}\SpecialCharTok{:\textgreater{}15.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Mann{-}Whitney\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Data with outliers\textquotesingle{}}\SpecialCharTok{:\textless{}30\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{n30\_outliers[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{n30\_outliers[}\DecValTok{2}\NormalTok{]}\SpecialCharTok{:\textgreater{}15.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Mann{-}Whitney\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{"} \OperatorTok{+} \StringTok{"="} \OperatorTok{*} \DecValTok{70}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"CONCLUSION:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{70}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"• When assumptions ARE MET     → Use PARAMETRIC tests (more powerful)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"• When assumptions are VIOLATED → Use NON{-}PARAMETRIC tests (more robust)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{The \textasciitilde{}5\% power loss of non{-}parametric tests under normality is the"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"\textquotesingle{}price\textquotesingle{} you pay for robustness against assumption violations."}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+POWER ADVANTAGE SUMMARY
+======================================================================
+
+Average power at n=30 for each scenario:
+----------------------------------------------------------------------
+Scenario                           t-test    Mann-Whitney     Better Test
+----------------------------------------------------------------------
+Normal data (assumptions met)       0.486           0.469          t-test
+Skewed data                         0.506           0.767    Mann-Whitney
+Data with outliers                  0.111           0.315    Mann-Whitney
+
+======================================================================
+CONCLUSION:
+----------------------------------------------------------------------
+• When assumptions ARE MET     → Use PARAMETRIC tests (more powerful)
+• When assumptions are VIOLATED → Use NON-PARAMETRIC tests (more robust)
+
+The ~5% power loss of non-parametric tests under normality is the
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Asymptotic Relative
+Efficiency (ARE)}
+
+The theoretical efficiency of
+Mann-Whitney compared to t-test under
+normality is:
+
+\[ARE = \frac{3}{\pi} \approx 0.955\]
+
+This means Mann-Whitney needs about
+\textbf{5\% more samples} to achieve the
+same power as the t-test when data is
+truly normal.
+
+However, with non-normal data,
+Mann-Whitney can be \textbf{infinitely
+more efficient} than the t-test!
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Demonstrate the ARE concept}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"ASYMPTOTIC RELATIVE EFFICIENCY (ARE)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Theoretical ARE of Mann{-}Whitney vs t{-}test: 3/π ≈ }\SpecialCharTok{\{}\DecValTok{3}\OperatorTok{/}\NormalTok{np}\SpecialCharTok{.}\NormalTok{pi}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Interpretation:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"• Under normality: Mann{-}Whitney needs \textasciitilde{}5\% larger samples"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"• Example: If t{-}test needs n=100, Mann{-}Whitney needs n=105"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{But this small cost provides INSURANCE against:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"• Non{-}normal distributions"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"• Outliers"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"• Heavy{-}tailed data"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+ASYMPTOTIC RELATIVE EFFICIENCY (ARE)
+============================================================
+
+Theoretical ARE of Mann-Whitney vs t-test: 3/π ≈ 0.9549
+
+Interpretation:
+------------------------------------------------------------
+• Under normality: Mann-Whitney needs ~5% larger samples
+• Example: If t-test needs n=100, Mann-Whitney needs n=105
+
+But this small cost provides INSURANCE against:
+• Non-normal distributions
+• Outliers
+• Heavy-tailed data
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Practical Guidelines}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3656}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1996}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4148}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Situation
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Recommended Test
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Reason
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Large sample (n \textgreater{} 30),
+roughly normal & \textbf{t-test} & More
+powerful, CLT helps \\
+Small sample, confirmed normal &
+\textbf{t-test} & Uses all
+information \\
+Skewed data & \textbf{Mann-Whitney} &
+Robust to non-normality \\
+Outliers present & \textbf{Mann-Whitney}
+& Not affected by extreme values \\
+Ordinal data & \textbf{Mann-Whitney} &
+Appropriate for ranks \\
+Unsure about distribution &
+\textbf{Mann-Whitney} & Safe choice with
+minimal power loss \\
+\end{longtable}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{print}\NormalTok{(}\StringTok{"KEY TAKEAWAYS"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"1. PARAMETRIC TESTS (e.g., t{-}test):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   ✓ More powerful when assumptions hold"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   ✓ Use full information in the data"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   ✗ Can fail badly when assumptions violated"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"2. NON{-}PARAMETRIC TESTS (e.g., Mann{-}Whitney):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   ✓ Robust to non{-}normality and outliers"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   ✓ Valid for any continuous distribution"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   ✗ Slightly less powerful (\textasciitilde{}5\%) under normality"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"3. PRACTICAL ADVICE:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Check your data distribution before choosing a test"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use Q{-}Q plots or Shapiro{-}Wilk test for normality"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • When in doubt, non{-}parametric is the safer choice"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • With large samples (n \textgreater{} 30), CLT makes t{-}test robust"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+KEY TAKEAWAYS
+============================================================
+
+1. PARAMETRIC TESTS (e.g., t-test):
+   ✓ More powerful when assumptions hold
+   ✓ Use full information in the data
+   ✗ Can fail badly when assumptions violated
+
+2. NON-PARAMETRIC TESTS (e.g., Mann-Whitney):
+   ✓ Robust to non-normality and outliers
+   ✓ Valid for any continuous distribution
+   ✗ Slightly less powerful (~5%) under normality
+
+3. PRACTICAL ADVICE:
+   • Check your data distribution before choosing a test
+   • Use Q-Q plots or Shapiro-Wilk test for normality
+   • When in doubt, non-parametric is the safer choice
+   • With large samples (n > 30), CLT makes t-test robust
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Practice material in the repository]
+The exercises above, with complete solutions, are in these notebooks:
+\begin{itemize}
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/6.%20Hypothesis%20testing/exercises_hypothesis_testing.ipynb}{\texttt{exercises\_hypothesis\_testing.ipynb}} (exercises; solved version available)
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/6.%20Hypothesis%20testing/parametric_vs_nonparametric_power.ipynb}{\texttt{parametric\_vs\_nonparametric\_power.ipynb}}
+\end{itemize}
+\end{exbox}

@@ -1,0 +1,1406 @@
+\chapter{Association and Correlation}
+\label{ch:2}
+
+\begin{keybox}[Questions this chapter answers]
+\begin{itemize}
+\item Are there relations in my data?
+\item How do I summarise them?
+\item What can and cannot I conclude from those summaries?
+\end{itemize}
+\end{keybox}
+
+\section{Concepts}
+
+\subsection{Types of relations between
+variables}
+
+Two variables are related if knowing one
+gives information about the other.
+Relations can be \emph{linear} or
+\emph{non-linear}, \emph{monotonic} or
+\emph{non-monotonic}, \emph{positive},
+\emph{negative} or \emph{conditional}
+(present only for some values of a third
+variable), and \emph{strong} or
+\emph{weak}.
+
+\subsection{Correlation metrics as
+summaries}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Pearson correlation} is a
+  descriptive measure of \emph{linear}
+  association between two continuous
+  variables. It answers the question
+  \emph{do these two variables move
+  together linearly?} It ranges from 1
+  (perfect positive linear relationship)
+  through 0 (no linear relationship) to
+  −1 (perfect negative linear
+  relationship), and it is sensitive to
+  outliers.
+\item
+  \textbf{Spearman correlation} measures
+  \emph{monotonic} association: \emph{as
+  one variable increases, does the other
+  tend to increase or decrease
+  consistently, even if not linearly?}
+  Because it is computed on ranks, it is
+  insensitive to outliers and invariant
+  under monotonic transformations of the
+  variables.
+\item
+  \textbf{Contingency tables} summarise
+  how often combinations of categorical
+  variables occur. They are not a single
+  number but a description of the
+  relation between categories. When
+  reading them, look for rows (or
+  columns) whose distribution differs
+  from the others and for cells that are
+  unexpectedly large or small.
+\item
+  \textbf{Cramér\textquotesingle s V}
+  measures the strength of association
+  between two categorical variables:
+  \emph{how strongly are these two
+  variables associated in the observed
+  data?} It is computed from a
+  contingency table and quantifies how
+  uneven the table is compared with what
+  would be expected if the variables
+  were independent. It ranges from 0 (no
+  association) to 1 (perfect
+  association).
+\end{itemize}
+
+\subsection{Correlation is not the same
+as a relationship}
+
+Very different relationships can share
+exactly the same correlation
+coefficient, so a correlation value does
+not uniquely identify the structure of
+the data. Correlation is useful, just
+not as a verdict. It is good for
+detecting potential linear or monotonic
+structure, comparing strength across
+many pairs of variables, flagging
+candidates for deeper analysis and
+summarising patterns \emph{after}
+visualisation. If you report a
+correlation without a plot, you have not
+described the relationship: correlation
+is a shadow of the relationship, useful
+but never the object itself.
+
+\subsection{Conditional correlation and
+Simpson\textquotesingle s paradox}
+
+\emph{Conditional correlation} asks
+whether two variables are still
+correlated once we look only at
+situations in which a third variable is
+the same. For example, weight and height
+are correlated overall, but are they
+also correlated when we compare people
+of the same age?
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Aggregation} pools all the
+  data into a single summary. It
+  implicitly assumes that all
+  observations are comparable, that
+  differences between groups do not
+  matter and that mixing them does not
+  distort the meaning.
+\item
+  \textbf{Stratification} separates the
+  data by condition and computes the
+  measure within each group, comparing
+  like with like.
+\end{itemize}
+
+\emph{Simpson\textquotesingle s paradox}
+happens when aggregation hides a pattern
+that stratification reveals. In a
+classic example, test score and hours of
+study appear negatively related overall,
+yet within each difficulty level more
+study is associated with higher scores.
+The paradox shows that aggregation can
+mislead, not that stratification is
+always correct. Always ask: \emph{am I
+mixing different situations?}
+
+\subsection{Correlation is not
+causation}
+
+Over the last centuries, sea temperature
+has risen while the number of pirates
+has fallen, giving a strong inverse
+correlation. Conditioning on time as a
+third variable answers a different
+question (\emph{do pirates and
+temperature share a trend within the
+same year?}), and neither answers the
+causal question: \emph{if I changed the
+number of pirates, would the temperature
+change?} Correlation needs context,
+design and humility.
+
+\subsection{Why bother with correlations
+at all?}
+
+Humans are great at spotting patterns,
+seeing a direction and noticing
+outliers, but terrible at comparing
+subtle differences in strength, being
+consistent across plots and remembering
+magnitudes. Two plots can look similar
+and yet differ meaningfully in strength.
+Correlation gives a stable scale, a
+reference point and a way to say "this
+is stronger than that": not truth, but
+comparability. It is useful to compare
+many relationships, track changes,
+summarise consistently, communicate
+succinctly and feed later analyses. It
+is not useful when you have not plotted
+the data, when the relationship is
+clearly non-linear, or when the number
+will be misread as causal.
+
+\section{Correlation and Association
+Measures Tutorial}
+
+This notebook covers methods to quantify
+relationships between variables:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Pearson correlation}: Linear
+  relationship between continuous
+  variables
+\item
+  \textbf{Spearman correlation}:
+  Monotonic relationship (rank-based)
+\item
+  \textbf{Contingency tables \&
+  Chi-square test}: Association between
+  categorical variables
+\item
+  \textbf{Cramér\textquotesingle s V}:
+  Strength of association for
+  categorical variables
+\item
+  \textbf{Conditional correlation}:
+  Correlation within subgroups
+\end{itemize}
+
+Examples use the Titanic dataset (df),
+exercises use the iris dataset.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ pandas }\ImportTok{as}\NormalTok{ pd}
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ seaborn }\ImportTok{as}\NormalTok{ sns}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+\ImportTok{from}\NormalTok{ scipy }\ImportTok{import}\NormalTok{ stats}
+
+\CommentTok{\# Load datasets}
+\NormalTok{df }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}titanic\textquotesingle{}}\NormalTok{)}
+\NormalTok{iris }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}iris\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Preview Titanic data}
+\NormalTok{df.head()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived  pclass     sex   age  sibsp  parch     fare embarked  class  \
+0         0       3    male  22.0      1      0   7.2500        S  Third   
+1         1       1  female  38.0      1      0  71.2833        C  First   
+2         1       3  female  26.0      0      0   7.9250        S  Third   
+3         1       1  female  35.0      1      0  53.1000        S  First   
+4         0       3    male  35.0      0      0   8.0500        S  Third   
+
+     who  adult_male deck  embark_town alive  alone  
+0    man        True  NaN  Southampton    no  False  
+1  woman       False    C    Cherbourg   yes  False  
+2  woman       False  NaN  Southampton   yes   True  
+3  woman       False    C  Southampton   yes  False  
+4    man        True  NaN  Southampton    no   True
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Pearson Correlation}
+
+\textbf{Pearson correlation coefficient
+(r)} measures the strength and direction
+of the \textbf{linear relationship}
+between two continuous variables.
+
+\[r = \frac{\sum_{i=1}^{n}(x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^{n}(x_i - \bar{x})^2} \sqrt{\sum_{i=1}^{n}(y_i - \bar{y})^2}}\]
+
+Values range from -1 (perfect negative)
+to +1 (perfect positive). Zero means no
+linear relationship.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Calculate Pearson correlation between age and fare}
+\CommentTok{\# Using pandas .corr() method}
+\NormalTok{corr\_age\_fare }\OperatorTok{=}\NormalTok{ df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].corr(df[}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{])}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Pearson correlation (age vs fare): }\SpecialCharTok{\{}\NormalTok{corr\_age\_fare}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Pearson correlation (age vs fare): 0.0961
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Pearson correlation using pandas}
+\NormalTok{df\_clean }\OperatorTok{=}\NormalTok{ df[[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{]].dropna()}
+\NormalTok{r }\OperatorTok{=}\NormalTok{ df\_clean[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].corr(df\_clean[}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{])}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Pearson r = }\SpecialCharTok{\{}\NormalTok{r}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Pearson r = 0.0961
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Correlation matrix for multiple variables}
+\NormalTok{numeric\_cols }\OperatorTok{=}\NormalTok{ df[[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}sibsp\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}parch\textquotesingle{}}\NormalTok{]].dropna()}
+\NormalTok{corr\_matrix }\OperatorTok{=}\NormalTok{ numeric\_cols.corr(method}\OperatorTok{=}\StringTok{\textquotesingle{}pearson\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Correlation Matrix:"}\NormalTok{)}
+\NormalTok{corr\_matrix}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Correlation Matrix:
+age      fare     sibsp     parch
+age    1.000000  0.096067 -0.308247 -0.189119
+fare   0.096067  1.000000  0.138329  0.205119
+sibsp -0.308247  0.138329  1.000000  0.383820
+parch -0.189119  0.205119  0.383820  1.000000
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize correlation matrix as heatmap}
+\NormalTok{plt.figure(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{8}\NormalTok{, }\DecValTok{6}\NormalTok{))}
+\NormalTok{sns.heatmap(corr\_matrix, annot}\OperatorTok{=}\VariableTok{True}\NormalTok{, cmap}\OperatorTok{=}\StringTok{\textquotesingle{}coolwarm\textquotesingle{}}\NormalTok{, center}\OperatorTok{=}\DecValTok{0}\NormalTok{, }
+\NormalTok{            vmin}\OperatorTok{={-}}\DecValTok{1}\NormalTok{, vmax}\OperatorTok{=}\DecValTok{1}\NormalTok{, fmt}\OperatorTok{=}\StringTok{\textquotesingle{}.3f\textquotesingle{}}\NormalTok{, square}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Pearson Correlation Matrix {-} Titanic Dataset\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch2_001.png}
+
+\begin{exbox}[Exercise 1: Pearson Correlation]
+
+\textbf{1.1} Calculate the Pearson
+correlation between
+\texttt{sepal\_\allowbreak{}length} and
+\texttt{petal\_\allowbreak{}length} in
+the iris dataset.
+
+\textbf{1.2} Calculate the Pearson
+correlation between
+\texttt{sepal\_\allowbreak{}width} and
+\texttt{petal\_\allowbreak{}width} using
+pandas
+\texttt{.\allowbreak{}corr(\allowbreak{})}
+method.
+
+\textbf{1.3} Create a correlation matrix
+for all numeric columns in iris and
+display it as a heatmap.
+
+\end{exbox}
+
+\subsection{Spearman Correlation}
+
+\textbf{Spearman\textquotesingle s rank
+correlation (ρ)} measures the strength
+and direction of the \textbf{monotonic
+relationship} between two variables. It
+works on ranks instead of raw values,
+making it:
+
+\begin{itemize}
+\tightlist
+\item
+  Robust to outliers
+\item
+  Suitable for ordinal data
+\item
+  Able to detect non-linear monotonic
+  relationships
+\end{itemize}
+
+\[\rho = 1 - \frac{6 \sum d_i^2}{n(n^2-1)}\]
+
+where \(d_i\) is the difference between
+ranks.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Spearman correlation using pandas}
+\NormalTok{spearman\_corr }\OperatorTok{=}\NormalTok{ df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].corr(df[}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{], method}\OperatorTok{=}\StringTok{\textquotesingle{}spearman\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Spearman correlation (age vs fare): }\SpecialCharTok{\{}\NormalTok{spearman\_corr}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Spearman correlation (age vs fare): 0.1351
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Spearman correlation using pandas}
+\NormalTok{df\_clean }\OperatorTok{=}\NormalTok{ df[[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{]].dropna()}
+\NormalTok{rho }\OperatorTok{=}\NormalTok{ df\_clean[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].corr(df\_clean[}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{], method}\OperatorTok{=}\StringTok{\textquotesingle{}spearman\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Spearman ρ = }\SpecialCharTok{\{}\NormalTok{rho}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Spearman ρ = 0.1351
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Compare Pearson vs Spearman on data with outliers}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.arange(}\DecValTok{1}\NormalTok{, }\DecValTok{21}\NormalTok{)}
+\NormalTok{y }\OperatorTok{=}\NormalTok{ x }\OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{20}\NormalTok{)}
+\NormalTok{y\_outlier }\OperatorTok{=}\NormalTok{ y.copy()}
+\NormalTok{y\_outlier[}\OperatorTok{{-}}\DecValTok{1}\NormalTok{] }\OperatorTok{=} \DecValTok{100}  \CommentTok{\# Add outlier}
+
+\CommentTok{\# Using pandas Series for correlation}
+\NormalTok{x\_series }\OperatorTok{=}\NormalTok{ pd.Series(x)}
+\NormalTok{y\_series }\OperatorTok{=}\NormalTok{ pd.Series(y)}
+\NormalTok{y\_outlier\_series }\OperatorTok{=}\NormalTok{ pd.Series(y\_outlier)}
+
+\NormalTok{pearson\_clean }\OperatorTok{=}\NormalTok{ x\_series.corr(y\_series)}
+\NormalTok{spearman\_clean }\OperatorTok{=}\NormalTok{ x\_series.corr(y\_series, method}\OperatorTok{=}\StringTok{\textquotesingle{}spearman\textquotesingle{}}\NormalTok{)}
+\NormalTok{pearson\_outlier }\OperatorTok{=}\NormalTok{ x\_series.corr(y\_outlier\_series)}
+\NormalTok{spearman\_outlier }\OperatorTok{=}\NormalTok{ x\_series.corr(y\_outlier\_series, method}\OperatorTok{=}\StringTok{\textquotesingle{}spearman\textquotesingle{}}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Without outlier:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Pearson r = }\SpecialCharTok{\{}\NormalTok{pearson\_clean}\SpecialCharTok{:.4f\}}\SpecialStringTok{, Spearman ρ = }\SpecialCharTok{\{}\NormalTok{spearman\_clean}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{With outlier:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Pearson r = }\SpecialCharTok{\{}\NormalTok{pearson\_outlier}\SpecialCharTok{:.4f\}}\SpecialStringTok{, Spearman ρ = }\SpecialCharTok{\{}\NormalTok{spearman\_outlier}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{→ Spearman is more robust to outliers!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Without outlier:
+  Pearson r = 0.9900, Spearman ρ = 0.9895
+
+With outlier:
+  Pearson r = 0.5879, Spearman ρ = 0.9895
+
+→ Spearman is more robust to outliers!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 2: Spearman Correlation]
+
+\textbf{2.1} Calculate the Spearman
+correlation between
+\texttt{sepal\_\allowbreak{}length} and
+\texttt{petal\_\allowbreak{}length} in
+iris using pandas.
+
+\textbf{2.2} Calculate the Spearman
+correlation between
+\texttt{sepal\_\allowbreak{}width} and
+\texttt{petal\_\allowbreak{}length}
+using pandas.
+
+\textbf{2.3} Compare Pearson and
+Spearman correlations for all pairs of
+numeric variables in iris. Which pairs
+show the largest difference?
+
+\end{exbox}
+
+\subsection{Contingency Tables and
+Chi-Square Test}
+
+\textbf{Contingency tables}
+(cross-tabulations) show the frequency
+distribution of categorical variables.
+The \textbf{Chi-square test} measures
+the association between them.
+
+\[\chi^2 = \sum \frac{(O_{ij} - E_{ij})^2}{E_{ij}}\]
+
+where \(O_{ij}\) = observed frequency,
+\(E_{ij}\) = expected frequency under
+independence.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Create contingency table: survival by passenger class}
+\NormalTok{contingency }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{])}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Contingency Table: Passenger Class vs Survival"}\NormalTok{)}
+\NormalTok{contingency}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Contingency Table: Passenger Class vs Survival
+survived    0    1
+pclass            
+1          80  136
+2          97   87
+3         372  119
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Add margins (totals)}
+\NormalTok{contingency\_margins }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{], margins}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+\NormalTok{contingency\_margins}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived    0    1  All
+pclass                 
+1          80  136  216
+2          97   87  184
+3         372  119  491
+All       549  342  891
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Chi{-}square test of independence}
+\NormalTok{chi2, \_, dof, expected\_freq }\OperatorTok{=}\NormalTok{ stats.chi2\_contingency(contingency)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Chi{-}square statistic: }\SpecialCharTok{\{}\NormalTok{chi2}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Degrees of freedom: }\SpecialCharTok{\{}\NormalTok{dof}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Expected frequencies under independence:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(pd.DataFrame(expected\_freq, }
+\NormalTok{                   index}\OperatorTok{=}\NormalTok{contingency.index, }
+\NormalTok{                   columns}\OperatorTok{=}\NormalTok{contingency.columns).}\BuiltInTok{round}\NormalTok{(}\DecValTok{2}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Chi-square statistic: 102.8890
+Degrees of freedom: 2
+
+Expected frequencies under independence:
+survived       0       1
+pclass                  
+1         133.09   82.91
+2         113.37   70.63
+3         302.54  188.46
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize contingency table}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Raw counts}
+\NormalTok{sns.heatmap(contingency, annot}\OperatorTok{=}\VariableTok{True}\NormalTok{, fmt}\OperatorTok{=}\StringTok{\textquotesingle{}d\textquotesingle{}}\NormalTok{, cmap}\OperatorTok{=}\StringTok{\textquotesingle{}Blues\textquotesingle{}}\NormalTok{, ax}\OperatorTok{=}\NormalTok{axes[}\DecValTok{0}\NormalTok{])}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].set\_title(}\StringTok{\textquotesingle{}Observed Frequencies\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Normalized by row (survival rate per class)}
+\NormalTok{contingency\_norm }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{], normalize}\OperatorTok{=}\StringTok{\textquotesingle{}index\textquotesingle{}}\NormalTok{)}
+\NormalTok{sns.heatmap(contingency\_norm, annot}\OperatorTok{=}\VariableTok{True}\NormalTok{, fmt}\OperatorTok{=}\StringTok{\textquotesingle{}.2\%\textquotesingle{}}\NormalTok{, cmap}\OperatorTok{=}\StringTok{\textquotesingle{}RdYlGn\textquotesingle{}}\NormalTok{, ax}\OperatorTok{=}\NormalTok{axes[}\DecValTok{1}\NormalTok{])}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].set\_title(}\StringTok{\textquotesingle{}Survival Rate by Class\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch2_002.png}
+
+\begin{exbox}[Exercise 3: Contingency Tables]
+
+\textbf{3.1} Create a categorical column
+in iris:
+\texttt{sepal\_\allowbreak{}size} based
+on \texttt{sepal\_\allowbreak{}length}
+(Small: \textless{} 5.5, Medium:
+5.5-6.5, Large: \textgreater{} 6.5).
+
+\textbf{3.2} Create a contingency table
+between \texttt{species} and
+\texttt{sepal\_\allowbreak{}size}.
+
+\textbf{3.3} Perform a chi-square test.
+Calculate the chi-square statistic for
+species and sepal size.
+
+\textbf{3.4} Visualize the contingency
+table as a heatmap with row-normalized
+proportions.
+
+\end{exbox}
+
+\subsection{Cramér\textquotesingle s V}
+
+\textbf{Cramér\textquotesingle s V}
+measures the strength of association
+between two categorical variables, based
+on the chi-square statistic. It ranges
+from 0 (no association) to 1 (perfect
+association).
+
+\[V = \sqrt{\frac{\chi^2}{n \cdot \min(r-1, c-1)}}\]
+
+where \(n\) = sample size, \(r\) =
+number of rows, \(c\) = number of
+columns.
+
+\textbf{Interpretation guidelines:}
+
+\begin{itemize}
+\tightlist
+\item
+  V \textless{} 0.1: Negligible
+\item
+  0.1 ≤ V \textless{} 0.3: Small
+\item
+  0.3 ≤ V \textless{} 0.5: Medium
+\item
+  V ≥ 0.5: Large
+\end{itemize}
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ cramers\_v(contingency\_table):}
+    \CommentTok{"""Calculate Cramér\textquotesingle{}s V from a contingency table."""}
+\NormalTok{    chi2 }\OperatorTok{=}\NormalTok{ stats.chi2\_contingency(contingency\_table)[}\DecValTok{0}\NormalTok{]}
+\NormalTok{    n }\OperatorTok{=}\NormalTok{ contingency\_table.}\BuiltInTok{sum}\NormalTok{().}\BuiltInTok{sum}\NormalTok{()}
+\NormalTok{    r, c }\OperatorTok{=}\NormalTok{ contingency\_table.shape}
+    \ControlFlowTok{return}\NormalTok{ np.sqrt(chi2 }\OperatorTok{/}\NormalTok{ (n }\OperatorTok{*} \BuiltInTok{min}\NormalTok{(r}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, c}\OperatorTok{{-}}\DecValTok{1}\NormalTok{)))}
+
+\CommentTok{\# Calculate Cramér\textquotesingle{}s V for passenger class vs survival}
+\NormalTok{contingency }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{])}
+\NormalTok{v }\OperatorTok{=}\NormalTok{ cramers\_v(contingency)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Cramér\textquotesingle{}s V (pclass vs survived): }\SpecialCharTok{\{}\NormalTok{v}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Cramér's V (pclass vs survived): 0.3398
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Compare association strength for different variable pairs}
+\NormalTok{pairs }\OperatorTok{=}\NormalTok{ [}
+\NormalTok{    (}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{),}
+\NormalTok{    (}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{),}
+\NormalTok{    (}\StringTok{\textquotesingle{}embarked\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{),}
+\NormalTok{    (}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{)}
+\NormalTok{]}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Cramér\textquotesingle{}s V for different variable pairs:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{40}\NormalTok{)}
+\ControlFlowTok{for}\NormalTok{ var1, var2 }\KeywordTok{in}\NormalTok{ pairs:}
+\NormalTok{    ct }\OperatorTok{=}\NormalTok{ pd.crosstab(df[var1].dropna(), df[var2].dropna())}
+\NormalTok{    v }\OperatorTok{=}\NormalTok{ cramers\_v(ct)}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{var1}\SpecialCharTok{:12s\}}\SpecialStringTok{ vs }\SpecialCharTok{\{}\NormalTok{var2}\SpecialCharTok{:12s\}}\SpecialStringTok{: V = }\SpecialCharTok{\{}\NormalTok{v}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Cramér's V for different variable pairs:
+----------------------------------------
+pclass       vs survived    : V = 0.3398
+sex          vs survived    : V = 0.5409
+embarked     vs pclass      : V = 0.2638
+sex          vs pclass      : V = 0.1380
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 4: Cramér's V]
+
+\textbf{4.1} Calculate
+Cramér\textquotesingle s V for the
+association between \texttt{species} and
+\texttt{sepal\_\allowbreak{}size} in
+iris.
+
+\textbf{4.2} Create another categorical
+variable
+\texttt{petal\_\allowbreak{}size}
+(Small: \textless{} 2.5, Medium: 2.5-5,
+Large: \textgreater{} 5 based on
+\texttt{petal\_\allowbreak{}length}) and
+calculate Cramér\textquotesingle s V
+between \texttt{species} and
+\texttt{petal\_\allowbreak{}size}.
+
+\textbf{4.3} Which variable
+(\texttt{sepal\_\allowbreak{}size} or
+\texttt{petal\_\allowbreak{}size}) has a
+stronger association with species?
+
+\end{exbox}
+
+\subsection{Conditional Correlation}
+
+\textbf{Conditional correlation}
+examines the relationship between two
+variables within subgroups defined by a
+third variable. This helps:
+
+\begin{itemize}
+\tightlist
+\item
+  Detect
+  \textbf{Simpson\textquotesingle s
+  Paradox} (overall correlation differs
+  from within-group correlations)
+\item
+  Control for confounding variables
+\item
+  Understand heterogeneous relationships
+\end{itemize}
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Overall correlation: age vs fare}
+\NormalTok{overall\_corr }\OperatorTok{=}\NormalTok{ df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].corr(df[}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{])}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Overall Pearson correlation (age vs fare): }\SpecialCharTok{\{}\NormalTok{overall\_corr}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Overall Pearson correlation (age vs fare): 0.0961
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Conditional correlation: age vs fare BY passenger class}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Conditional correlations by passenger class:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{40}\NormalTok{)}
+
+\ControlFlowTok{for}\NormalTok{ pclass }\KeywordTok{in} \BuiltInTok{sorted}\NormalTok{(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{].dropna().unique()):}
+\NormalTok{    subset }\OperatorTok{=}\NormalTok{ df[df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{] }\OperatorTok{==}\NormalTok{ pclass][[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{]].dropna()}
+    \ControlFlowTok{if} \BuiltInTok{len}\NormalTok{(subset) }\OperatorTok{\textgreater{}} \DecValTok{2}\NormalTok{:}
+\NormalTok{        r }\OperatorTok{=}\NormalTok{ subset[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].corr(subset[}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{])}
+        \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Class }\SpecialCharTok{\{}\NormalTok{pclass}\SpecialCharTok{\}}\SpecialStringTok{: r = }\SpecialCharTok{\{}\NormalTok{r}\SpecialCharTok{:.4f\}}\SpecialStringTok{ (n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(subset)}\SpecialCharTok{\}}\SpecialStringTok{)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Conditional correlations by passenger class:
+----------------------------------------
+Class 1: r = -0.2186 (n=186)
+Class 2: r = -0.1970 (n=173)
+Class 3: r = -0.2603 (n=355)
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize conditional correlations}
+\NormalTok{g }\OperatorTok{=}\NormalTok{ sns.lmplot(data}\OperatorTok{=}\NormalTok{df, x}\OperatorTok{=}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{, hue}\OperatorTok{=}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{, }
+\NormalTok{               height}\OperatorTok{=}\DecValTok{5}\NormalTok{, aspect}\OperatorTok{=}\FloatTok{1.5}\NormalTok{, scatter\_kws}\OperatorTok{=}\NormalTok{\{}\StringTok{\textquotesingle{}alpha\textquotesingle{}}\NormalTok{: }\FloatTok{0.5}\NormalTok{\})}
+\NormalTok{g.figure.suptitle(}\StringTok{\textquotesingle{}Age vs Fare by Passenger Class\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\FloatTok{1.02}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch2_003.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Simpson\textquotesingle{}s Paradox Example: sex, class, and survival}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Survival rate by sex (overall):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(df.groupby(}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{)[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{].mean())}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Survival rate by sex AND class:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(df.groupby([}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{])[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{].mean().unstack())}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Survival rate by sex (overall):
+sex
+female    0.742038
+male      0.188908
+Name: survived, dtype: float64
+
+Survival rate by sex AND class:
+sex       female      male
+pclass                    
+1       0.968085  0.368852
+2       0.921053  0.157407
+3       0.500000  0.135447
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Function to compute conditional correlations systematically}
+\KeywordTok{def}\NormalTok{ conditional\_correlation(data, var1, var2, condition\_var, method}\OperatorTok{=}\StringTok{\textquotesingle{}pearson\textquotesingle{}}\NormalTok{):}
+    \CommentTok{"""Calculate correlation between var1 and var2 for each level of condition\_var."""}
+\NormalTok{    results }\OperatorTok{=}\NormalTok{ []}
+    
+    \ControlFlowTok{for}\NormalTok{ level }\KeywordTok{in}\NormalTok{ data[condition\_var].dropna().unique():}
+\NormalTok{        subset }\OperatorTok{=}\NormalTok{ data[data[condition\_var] }\OperatorTok{==}\NormalTok{ level][[var1, var2]].dropna()}
+        \ControlFlowTok{if} \BuiltInTok{len}\NormalTok{(subset) }\OperatorTok{\textgreater{}} \DecValTok{2}\NormalTok{:}
+            \ControlFlowTok{if}\NormalTok{ method }\OperatorTok{==} \StringTok{\textquotesingle{}pearson\textquotesingle{}}\NormalTok{:}
+\NormalTok{                r }\OperatorTok{=}\NormalTok{ subset[var1].corr(subset[var2])}
+            \ControlFlowTok{else}\NormalTok{:}
+\NormalTok{                r }\OperatorTok{=}\NormalTok{ subset[var1].corr(subset[var2], method}\OperatorTok{=}\StringTok{\textquotesingle{}spearman\textquotesingle{}}\NormalTok{)}
+\NormalTok{            results.append(\{}
+                \StringTok{\textquotesingle{}condition\textquotesingle{}}\NormalTok{: level,}
+                \StringTok{\textquotesingle{}correlation\textquotesingle{}}\NormalTok{: r,}
+                \StringTok{\textquotesingle{}n\textquotesingle{}}\NormalTok{: }\BuiltInTok{len}\NormalTok{(subset)}
+\NormalTok{            \})}
+    
+    \ControlFlowTok{return}\NormalTok{ pd.DataFrame(results)}
+
+\CommentTok{\# Example usage}
+\NormalTok{cond\_corr }\OperatorTok{=}\NormalTok{ conditional\_correlation(df, }\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Conditional correlations (age vs fare by class):"}\NormalTok{)}
+\NormalTok{cond\_corr}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Conditional correlations (age vs fare by class):
+condition  correlation    n
+0          3    -0.260315  355
+1          1    -0.218611  186
+2          2    -0.197038  173
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 5: Conditional Correlation]
+
+\textbf{5.1} Calculate the overall
+Pearson correlation between
+\texttt{sepal\_\allowbreak{}length} and
+\texttt{petal\_\allowbreak{}length} in
+iris.
+
+\textbf{5.2} Calculate the conditional
+correlation between
+\texttt{sepal\_\allowbreak{}length} and
+\texttt{petal\_\allowbreak{}length} for
+each species.
+
+\textbf{5.3} Create a scatter plot with
+regression lines for each species (use
+\texttt{sns.\allowbreak{}lmplot}).
+
+\textbf{5.4} Does the relationship
+between sepal and petal length differ
+across species? Discuss
+Simpson\textquotesingle s Paradox if
+applicable.
+
+\end{exbox}
+
+\subsection{Summary: Choosing the Right
+Measure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2963}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2002}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4835}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Data Types
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Measure
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Use When
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Continuous vs Continuous & Pearson r &
+Linear relationship assumed \\
+Continuous vs Continuous & Spearman ρ &
+Monotonic relationship, outliers
+present, ordinal data \\
+Categorical vs Categorical & Chi-square
+test & Testing independence \\
+Categorical vs Categorical &
+Cramér\textquotesingle s V & Measuring
+association strength \\
+Any & Conditional correlation &
+Controlling for confounders, subgroup
+analysis \\
+\end{longtable}
+
+\textbf{Key Takeaways:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Always visualize data before
+  calculating correlations
+\item
+  Correlation ≠ Causation
+\item
+  Check for non-linear patterns that
+  linear measures might miss
+\item
+  Consider confounders and calculate
+  conditional correlations
+\item
+  For categorical variables, use
+  appropriate measures (Chi-square,
+  Cramér\textquotesingle s V)
+\end{enumerate}
+
+\begin{exbox}[7. Comprehensive Exercise]
+
+Using the Titanic dataset, perform a
+complete association analysis:
+
+\textbf{7.1} Create a categorical age
+variable:
+\texttt{age\_\allowbreak{}group} (Child:
+\textless{} 18, Adult: 18-60, Senior:
+\textgreater{} 60)
+
+\textbf{7.2} Analyze the association
+between \texttt{age\_\allowbreak{}group}
+and \texttt{survived}:
+
+\begin{itemize}
+\tightlist
+\item
+  Create a contingency table
+\item
+  Perform chi-square test
+\item
+  Calculate Cramér\textquotesingle s V
+\item
+  Visualize with a heatmap
+\end{itemize}
+
+\textbf{7.3} Calculate conditional
+correlation between \texttt{age} and
+\texttt{fare} grouped by \texttt{sex}
+
+\textbf{7.4} Create a summary
+visualization showing:
+
+\begin{itemize}
+\tightlist
+\item
+  Correlation heatmap of numeric
+  variables
+\item
+  Bar plot of survival rates by age
+  group and sex
+\end{itemize}
+
+\end{exbox}
+
+\section{Project: Gene Expression
+Association Analysis}
+
+\subsection{Project Overview}
+
+In this project, you will perform a
+\textbf{complete association and
+correlation analysis} of the gene
+expression dataset you explored in
+Project 1. Now that you understand the
+data structure, missing values, and
+distributions, you will investigate
+\textbf{relationships between
+variables}.
+
+\subsubsection{Dataset Reminder:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Two genes} (\texttt{gene1},
+  \texttt{gene2}) with expression values
+\item
+  \textbf{Three categorical variables}
+  (\texttt{cat1}, \texttt{cat2},
+  \texttt{cat3}) representing sample
+  annotations
+\item
+  \textbf{Hidden population structure}
+  (\texttt{population}) that may explain
+  patterns
+\end{itemize}
+
+\subsubsection{Analysis Objectives:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Gene-Gene Correlation}:
+  Measure the relationship between gene1
+  and gene2 using Pearson and Spearman
+\item
+  \textbf{Conditional Correlation}:
+  Examine if the gene correlation
+  differs across categories
+  (Simpson\textquotesingle s Paradox?)
+\item
+  \textbf{Categorical Associations}: Use
+  contingency tables, chi-square tests,
+  and Cramér\textquotesingle s V
+\item
+  \textbf{Expression vs Category}:
+  Analyze if gene expression levels
+  associate with categorical variables
+\item
+  \textbf{Population Structure
+  Discovery}: Uncover how the hidden
+  population affects relationships
+\end{enumerate}
+
+\subsubsection{Tools You Will Use:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{pandas}: Data manipulation and
+  cross-tabulation
+\item
+  \textbf{scipy.stats}: Pearson,
+  Spearman, chi-square tests
+\item
+  \textbf{seaborn}: Visualization
+  (scatter plots, heatmaps, regression
+  plots)
+\item
+  \textbf{matplotlib}: Plot
+  customization
+\end{itemize}
+
+\subsubsection{Instructions:}
+
+\begin{itemize}
+\tightlist
+\item
+  Complete each code cell marked with
+  \texttt{\# YOUR CODE HERE}
+\item
+  Answer the reflection questions in the
+  markdown cells
+\item
+  Build on insights from Project 1
+\end{itemize}
+
+\subsection{Setup and Data Loading}
+
+\subsubsection{Your Task:}
+
+\begin{itemize}
+\tightlist
+\item
+  Import the required libraries
+\item
+  Load the dataset from
+  \texttt{gene\_\allowbreak{}expression\_\allowbreak{}data.\allowbreak{}csv}
+\item
+  Preview the data and recall the
+  structure from Project 1
+\end{itemize}
+
+\subsection{Gene-Gene Correlation
+Analysis}
+
+\subsubsection{Background}
+
+From Project 1, you observed the
+distributions of gene1 and gene2. Now we
+will quantify their relationship.
+
+\textbf{Questions to answer:}
+
+\begin{itemize}
+\tightlist
+\item
+  Are gene1 and gene2 correlated?
+\item
+  Is the relationship linear (Pearson)
+  or monotonic (Spearman)?
+\item
+  How strong is the correlation?
+\end{itemize}
+
+\subsubsection{Your Tasks:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Task 2a}: Calculate Pearson
+  correlation between gene1 and gene2
+\item
+  \textbf{Task 2b}: Calculate Spearman
+  correlation (more robust to outliers
+  and zeros)
+\item
+  \textbf{Task 2c}: Create a scatter
+  plot with regression line
+\item
+  \textbf{Task 2d}: Discuss the
+  difference between Pearson and
+  Spearman results
+\end{enumerate}
+
+\subsubsection{Reflection Question 2:}
+
+\textbf{After running the cells above,
+answer:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Why might Pearson and Spearman differ?
+  (Think about zeros/dropouts)
+\item
+  Based on the scatter plot, does the
+  linear relationship seem appropriate?
+\end{enumerate}
+
+\subsection{Conditional Correlation: By
+Categories}
+
+\subsubsection{Simpson\textquotesingle s
+Paradox Warning!}
+
+The overall correlation might hide
+different patterns within subgroups. A
+positive overall correlation could be
+driven by group differences, while
+within-group correlations might be
+different or even reversed.
+
+\subsubsection{Your Tasks:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Task 3a}: Calculate
+  gene1-gene2 correlation separately for
+  each level of cat1
+\item
+  \textbf{Task 3b}: Calculate
+  gene1-gene2 correlation separately for
+  each level of cat2
+\item
+  \textbf{Task 3c}: Calculate
+  gene1-gene2 correlation for each
+  population (reveal the hidden
+  structure!)
+\item
+  \textbf{Task 3d}: Visualize with
+  colored scatter plots (lmplot)
+\end{enumerate}
+
+\subsubsection{Reflection Question 3:}
+
+\textbf{After running the cells above,
+answer:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Does the gene1-gene2 correlation
+  differ across categories? Which
+  grouping variable shows the biggest
+  differences?
+\item
+  Is there evidence of
+  Simpson\textquotesingle s Paradox?
+  (Overall correlation different from
+  within-group correlations?)
+\item
+  What does the population structure
+  reveal about the data?
+\end{enumerate}
+
+\subsection{Categorical Variable
+Associations}
+
+\subsubsection{Background}
+
+Now we examine relationships
+\textbf{between the categorical
+variables themselves}:
+
+\begin{itemize}
+\tightlist
+\item
+  Are cat1 and cat2 independent?
+\item
+  Are cat1 and cat3 associated?
+\item
+  How does population relate to other
+  categories?
+\end{itemize}
+
+\subsubsection{Your Tasks:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Task 4a}: Create contingency
+  tables between categorical variables
+\item
+  \textbf{Task 4b}: Perform chi-square
+  tests of independence
+\item
+  \textbf{Task 4c}: Calculate
+  Cramér\textquotesingle s V to measure
+  association strength
+\item
+  \textbf{Task 4d}: Visualize
+  associations with heatmaps
+\end{enumerate}
+
+\subsubsection{Reflection Question 4:}
+
+\textbf{After running the cells above,
+answer:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Which pairs of categorical variables
+  show significant associations?
+\item
+  Which pair has the strongest
+  association (highest
+  Cramér\textquotesingle s V)?
+\item
+  What does this tell you about the
+  structure of the experiment/data?
+\end{enumerate}
+
+\subsection{Gene Expression by
+Categories: Quantifying Differences}
+
+\subsubsection{Background}
+
+In Project 1, you visualized gene
+expression distributions by categories
+(boxplots). Now we will quantify whether
+expression levels are associated with
+categorical variables.
+
+\subsubsection{Approach}
+
+For continuous vs categorical
+associations, we can:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Calculate mean expression per category
+\item
+  Perform ANOVA or Kruskal-Wallis tests
+  (beyond this course)
+\item
+  Create expression-level categories and
+  use
+  chi-square/Cramér\textquotesingle s V
+\end{enumerate}
+
+\subsubsection{Your Tasks:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Task 5a}: Categorize gene
+  expression levels (Low, Medium, High)
+\item
+  \textbf{Task 5b}: Create contingency
+  table between expression level and
+  categories
+\item
+  \textbf{Task 5c}: Calculate
+  Cramér\textquotesingle s V to quantify
+  association
+\item
+  \textbf{Task 5d}: Visualize with
+  heatmaps
+\end{enumerate}
+
+\subsubsection{Reflection Question 5:}
+
+\textbf{After running the cells above,
+answer:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Which categorical variable is most
+  strongly associated with gene1
+  expression levels?
+\item
+  Which categorical variable is most
+  strongly associated with gene2
+  expression levels?
+\item
+  Does this suggest that some categories
+  have systematically different gene
+  expression?
+\end{enumerate}
+
+\subsection{Summary: Correlation Matrix
+Heatmap}
+
+\subsubsection{Your Task:}
+
+Create a comprehensive correlation
+analysis summary:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Calculate correlation matrix for all
+  numeric variables
+\item
+  Compare overall vs within-population
+  correlations
+\item
+  Summarize all association findings
+\end{enumerate}
+
+\subsection{Final Conclusions}
+
+\subsubsection{Your Task:}
+
+Based on all your analyses, write a
+summary of your findings.
+
+\textbf{Questions to address:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Gene-Gene Correlation}: What
+  is the overall relationship between
+  gene1 and gene2? Is it consistent
+  across all subgroups?
+\item
+  \textbf{Simpson\textquotesingle s
+  Paradox}: Did you observe any cases
+  where within-group relationships
+  differed from overall relationships?
+\item
+  \textbf{Categorical Associations}:
+  Which categorical variables are most
+  strongly associated with each other?
+  What does this suggest about the
+  experimental design?
+\item
+  \textbf{Gene Expression Patterns}: Are
+  gene expression levels systematically
+  different across categories or
+  populations?
+\item
+  \textbf{Key Insight}: What is the most
+  important finding from this analysis?
+\end{enumerate}
+
+\subsubsection{Your Conclusions:}
+
+\textbf{1. Gene-Gene Correlation:}
+
+\textbf{2. Simpson\textquotesingle s
+Paradox Observations:}
+
+\textbf{3. Categorical Associations:}
+
+\textbf{4. Gene Expression Patterns:}
+
+\textbf{5. Key Insight:}
+
+\begin{exbox}[Practice material in the repository]
+The exercises above, with complete solutions, are in these notebooks:
+\begin{itemize}
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/2.%20Association%20and%20Correlation/exercises_correlation_association.ipynb}{\texttt{exercises\_correlation\_association.ipynb}} (exercises; solved version available)
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/2.%20Association%20and%20Correlation/project_gene_expression_association.ipynb}{\texttt{project\_gene\_expression\_association.ipynb}} (exercises; solved version available)
+\end{itemize}
+\end{exbox}

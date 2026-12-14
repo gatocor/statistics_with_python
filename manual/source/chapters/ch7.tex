@@ -1,0 +1,1770 @@
+\chapter{Linear Regression}
+\label{ch:7}
+
+\begin{keybox}[Questions this chapter answers]
+\begin{itemize}
+\item Which variables explain the variability of my data?
+\item How can I put them into a statistical model?
+\end{itemize}
+\end{keybox}
+
+\section{Concepts}
+
+\subsection{What is regression?}
+
+Regression explains part of the
+uncertainty in a variable (its
+unexplained variance) by knowing
+additional variables related to it. If
+the expression of a gene depends on the
+experimental condition, knowing the
+condition reduces how uncertain we are
+about the expression of each sample.
+
+\subsection{The linear regression
+equation}
+
+A linear regression model writes the
+variable we want to predict as a
+combination of predictors plus an error
+term, for example
+
+\[y = \beta_0 + \beta_1 x + \beta_2 z + \beta_3 c_1 + \beta_4 c_2 + \epsilon,\]
+
+where \(y\) is the \emph{dependent
+variable}, \(x\) and \(z\) are
+continuous \emph{independent variables}
+(predictors), \(c_1\) and \(c_2\) are
+categorical predictors, the
+\(\beta\)\textquotesingle s are the
+parameters of the model and \(\epsilon\)
+is the error term (the unexplained
+variability). The model is called
+\emph{linear} because it is linear in
+the parameters: the predictors
+themselves can be transformed (squared,
+log-transformed, ...). ANOVA models are
+just special cases of this equation with
+categorical predictors.
+
+The basic assumptions are:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Independence}: each
+  observation is independent of the
+  others.
+\item
+  \textbf{Homoscedasticity}: the
+  variance of the error term is the same
+  for all the data.
+\item
+  \textbf{Normality}: the errors are
+  normally distributed.
+\end{itemize}
+
+\subsection{Common results of a fitted
+model}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Parameter values and their
+  confidence intervals.}
+\item
+  \textbf{\(R^2\) (coefficient of
+  determination)}: the proportion of the
+  variance of \(y\) that is predictable
+  from the predictors. It ranges from 0
+  to 1 and is interpreted in a similar
+  way to a squared Pearson correlation.
+\item
+  \textbf{\(F\)-statistic}: compares two
+  variances to test the null hypothesis
+  that all the slope parameters are zero
+  (\(\beta_1 = \beta_2 = \dots = 0\));
+  its p-value tells whether the
+  regression as a whole is significant.
+\item
+  \textbf{\(t\)-test for each
+  parameter}, testing the null
+  hypothesis \(\beta = 0\) for that
+  parameter.
+\end{itemize}
+
+\subsection{Diagnostic plots}
+
+To check whether the assumptions hold
+and the model captures the data, we
+inspect diagnostic plots:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Residual plots} show the
+  variability that is left after
+  removing the explained part. We look
+  for a cloud of points without any
+  pattern, which indicates that
+  homoscedasticity and linearity hold.
+\item
+  \textbf{Q-\/-Q plots}
+  (quantile-\/-quantile plots) check
+  whether the residuals follow a normal
+  distribution. Departures from the
+  straight line indicate an S shape
+  (heavy-tailed distribution), an
+  inverse S (light-tailed distribution)
+  or an asymmetry (skewed distribution).
+\end{itemize}
+
+\subsection{When the assumptions fail}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Robust linear regression.}
+  Outliers can badly distort the
+  estimated parameters. Robust methods
+  reduce the weight of points that lie
+  far from the overall trend.
+\item
+  \textbf{Generalised linear models.}
+  When the remaining variability is not
+  normal (for example, counts or
+  proportions), generalised linear
+  models use other distributions and
+  link functions.
+\item
+  \textbf{Weighted linear regression.}
+  When homoscedasticity is not met,
+  observations are weighted according to
+  their variance.
+\item
+  \textbf{Time-series regression.} When
+  observations are not independent (for
+  example, measurements over time),
+  models with correlated errors are
+  needed.
+\end{itemize}
+
+\section{Linear Regression with
+statsmodels}
+
+This notebook covers linear regression
+modeling using statsmodels:
+
+\textbf{Basic Regression}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Simple Linear Regression}: One
+  continuous predictor
+\item
+  \textbf{Multiple Linear Regression}:
+  Multiple predictors
+\end{itemize}
+
+\textbf{Handling Different
+Relationships}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Polynomial Regression}:
+  Nonlinear relationships
+\item
+  \textbf{Log Transformations}:
+  Multiplicative relationships
+\end{itemize}
+
+\textbf{Variable Types}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Continuous Predictors}:
+  Numerical variables
+\item
+  \textbf{Categorical Predictors}:
+  Dummy/indicator variables
+\item
+  \textbf{Mixed Models}: Both continuous
+  and categorical
+\end{itemize}
+
+\textbf{Robust Methods}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Robust Regression}: Handle
+  outliers
+\item
+  \textbf{Weighted Least Squares}:
+  Handle heteroscedasticity
+\end{itemize}
+
+Examples use simulated data, exercises
+use real datasets.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ pandas }\ImportTok{as}\NormalTok{ pd}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+\ImportTok{import}\NormalTok{ seaborn }\ImportTok{as}\NormalTok{ sns}
+\ImportTok{import}\NormalTok{ statsmodels.api }\ImportTok{as}\NormalTok{ sm}
+\ImportTok{import}\NormalTok{ statsmodels.formula.api }\ImportTok{as}\NormalTok{ smf}
+\ImportTok{from}\NormalTok{ statsmodels.robust.robust\_linear\_model }\ImportTok{import}\NormalTok{ RLM}
+\ImportTok{from}\NormalTok{ scipy }\ImportTok{import}\NormalTok{ stats}
+
+\NormalTok{plt.style.use(}\StringTok{\textquotesingle{}seaborn{-}v0\_8{-}whitegrid\textquotesingle{}}\NormalTok{)}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# Load datasets for exercises}
+\NormalTok{tips }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}tips\textquotesingle{}}\NormalTok{)}
+\NormalTok{diamonds }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}diamonds\textquotesingle{}}\NormalTok{)}
+\NormalTok{mpg }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}mpg\textquotesingle{}}\NormalTok{).dropna()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Datasets loaded: tips, diamonds, mpg"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"tips: }\SpecialCharTok{\{}\NormalTok{tips}\SpecialCharTok{.}\NormalTok{shape[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ rows"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"diamonds: }\SpecialCharTok{\{}\NormalTok{diamonds}\SpecialCharTok{.}\NormalTok{shape[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ rows"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"mpg: }\SpecialCharTok{\{}\NormalTok{mpg}\SpecialCharTok{.}\NormalTok{shape[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ rows"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Datasets loaded: tips, diamonds, mpg
+tips: 244 rows
+diamonds: 53940 rows
+mpg: 392 rows
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Simple Linear Regression
+(Continuous Predictor)}
+
+\textbf{Model}:
+\(Y = \beta_0 + \beta_1 X + \epsilon\)
+
+Where:
+
+\begin{itemize}
+\tightlist
+\item
+  \(Y\) = dependent variable (response)
+\item
+  \(X\) = independent variable
+  (predictor)
+\item
+  \(\beta_0\) = intercept
+\item
+  \(\beta_1\) = slope
+\item
+  \(\epsilon\) = error term,
+  \(\epsilon \sim N(0, \sigma^2)\)
+\end{itemize}
+
+\textbf{Interpretation}:
+
+\begin{itemize}
+\tightlist
+\item
+  \(\beta_0\): Expected value of Y when
+  X = 0
+\item
+  \(\beta_1\): Change in Y for a
+  one-unit increase in X
+\end{itemize}
+
+\textbf{Example}: Predicting tip amount
+from total bill.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Simple linear regression}
+\CommentTok{\# Predicting tip from total\_bill}
+
+\CommentTok{\# Method 1: Using formula API (recommended for clarity)}
+\NormalTok{model }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}tip \textasciitilde{} total\_bill\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{tips).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Simple Linear Regression: tip \textasciitilde{} total\_bill"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(model.summary())}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Simple Linear Regression: tip ~ total_bill
+============================================================
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:                    tip   R-squared:                       0.457
+Model:                            OLS   Adj. R-squared:                  0.454
+Method:                 Least Squares   F-statistic:                     203.4
+Date:                Thu, 19 Feb 2026   Prob (F-statistic):           6.69e-34
+Time:                        22:19:00   Log-Likelihood:                -350.54
+No. Observations:                 244   AIC:                             705.1
+Df Residuals:                     242   BIC:                             712.1
+Df Model:                           1                                         
+Covariance Type:            nonrobust                                         
+==============================================================================
+                 coef    std err          t      P>|t|      [0.025      0.975]
+------------------------------------------------------------------------------
+Intercept      0.9203      0.160      5.761      0.000       0.606       1.235
+total_bill     0.1050      0.007     14.260      0.000       0.091       0.120
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize the regression}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Plot 1: Data with regression line}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{ax1.scatter(tips[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{], tips[}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{], alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}k\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{0.5}\NormalTok{)}
+\NormalTok{x\_range }\OperatorTok{=}\NormalTok{ np.linspace(tips[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{].}\BuiltInTok{min}\NormalTok{(), tips[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{].}\BuiltInTok{max}\NormalTok{(), }\DecValTok{100}\NormalTok{)}
+\NormalTok{ax1.plot(x\_range, model.predict(pd.DataFrame(\{}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{: x\_range\})), }
+         \StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}ŷ = }\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ + }\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{x\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Total Bill ($)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Tip ($)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Simple Linear Regression\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax1.legend(fontsize}\OperatorTok{=}\DecValTok{11}\NormalTok{)}
+
+\CommentTok{\# Plot 2: Residuals vs Fitted}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{ax2.scatter(model.fittedvalues, model.resid, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}k\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{0.5}\NormalTok{)}
+\NormalTok{ax2.axhline(}\DecValTok{0}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}Fitted Values\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Residuals\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Residuals vs Fitted (Check for patterns)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Interpretation:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"• Intercept: $}\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ (expected tip when bill = $0)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"• Slope: $}\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ (tip increases by $}\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ for each $1 increase in bill)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"• R²: }\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{ (}\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{rsquared}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.1f\}}\SpecialStringTok{\% of variance explained)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_001.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Interpretation:
+• Intercept: $0.92 (expected tip when bill = $0)
+• Slope: $0.11 (tip increases by $0.11 for each $1 increase in bill)
+• R²: 0.457 (45.7% of variance explained)
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 1: Simple Linear Regression]
+
+Use the \texttt{mpg} dataset.
+
+\textbf{1.1} Fit a simple linear
+regression predicting \texttt{mpg} from
+\texttt{horsepower}.
+
+\begin{itemize}
+\tightlist
+\item
+  Print the model summary
+\item
+  What is the R² value?
+\item
+  Interpret the slope coefficient
+\end{itemize}
+
+\textbf{1.2} Create a scatter plot with
+the regression line.
+
+\textbf{1.3} Is the relationship
+statistically significant? (Check the
+p-value for horsepower)
+
+\end{exbox}
+
+\subsection{Multiple Linear Regression}
+
+\textbf{Model}:
+\(Y = \beta_0 + \beta_1 X_1 + \beta_2 X_2 + ... + \beta_p X_p + \epsilon\)
+
+\textbf{Interpretation}:
+
+\begin{itemize}
+\tightlist
+\item
+  Each \(\beta_j\) represents the change
+  in Y for a one-unit increase in
+  \(X_j\), \textbf{holding all other
+  predictors constant}
+\end{itemize}
+
+\textbf{Example}: Predicting tip from
+total\_bill and party size.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Multiple linear regression}
+\NormalTok{model\_multi }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}tip \textasciitilde{} total\_bill + size\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{tips).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Multiple Linear Regression: tip \textasciitilde{} total\_bill + size"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(model\_multi.summary())}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Multiple Linear Regression: tip ~ total_bill + size
+============================================================
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:                    tip   R-squared:                       0.468
+Model:                            OLS   Adj. R-squared:                  0.463
+Method:                 Least Squares   F-statistic:                     105.9
+Date:                Thu, 19 Feb 2026   Prob (F-statistic):           9.67e-34
+Time:                        22:19:00   Log-Likelihood:                -347.99
+No. Observations:                 244   AIC:                             702.0
+Df Residuals:                     241   BIC:                             712.5
+Df Model:                           2                                         
+Covariance Type:            nonrobust                                         
+==============================================================================
+                 coef    std err          t      P>|t|      [0.025      0.975]
+------------------------------------------------------------------------------
+Intercept      0.6689      0.194      3.455      0.001       0.288       1.050
+total_bill     0.0927      0.009     10.172      0.000       0.075       0.111
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Compare simple vs multiple regression}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Model Comparison"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Model\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}R²\textquotesingle{}}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Adj. R²\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}tip \textasciitilde{} total\_bill\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:\textgreater{}10.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model}\SpecialCharTok{.}\NormalTok{rsquared\_adj}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}tip \textasciitilde{} total\_bill + size\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_multi}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:\textgreater{}10.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_multi}\SpecialCharTok{.}\NormalTok{rsquared\_adj}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{→ Adding \textquotesingle{}size\textquotesingle{} improves the model slightly"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Model Comparison
+==================================================
+Model                             R²      Adj. R²
+--------------------------------------------------
+tip ~ total_bill              0.4566       0.4544
+tip ~ total_bill + size       0.4679       0.4635
+
+→ Adding 'size' improves the model slightly
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 2: Multiple Linear Regression]
+
+Use the \texttt{mpg} dataset.
+
+\textbf{2.1} Fit a multiple regression
+predicting \texttt{mpg} from
+\texttt{horsepower}, \texttt{weight},
+and \texttt{acceleration}.
+
+\textbf{2.2} Which predictors are
+statistically significant (p \textless{}
+0.05)?
+
+\textbf{2.3} Compare the R² of this
+model to the simple regression from
+Exercise 1. How much variance does
+adding more predictors explain?
+
+\end{exbox}
+
+\subsection{Polynomial Regression
+(Nonlinear Relationships)}
+
+When the relationship between X and Y is
+curved, we can add polynomial terms:
+
+\textbf{Quadratic}:
+\(Y = \beta_0 + \beta_1 X + \beta_2 X^2 + \epsilon\)
+
+\textbf{Cubic}:
+\(Y = \beta_0 + \beta_1 X + \beta_2 X^2 + \beta_3 X^3 + \epsilon\)
+
+In statsmodels formula API:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{I(\allowbreak{}x**2)} for x
+  squared
+\item
+  \texttt{np.\allowbreak{}power(\allowbreak{}x,\allowbreak{} 2)}
+  alternative
+\end{itemize}
+
+\textbf{Example}: Nonlinear relationship
+between displacement and mpg.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Create simulated nonlinear data}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{10}\NormalTok{, }\DecValTok{100}\NormalTok{)}
+\NormalTok{y }\OperatorTok{=} \DecValTok{5} \OperatorTok{+} \DecValTok{2}\OperatorTok{*}\NormalTok{x }\OperatorTok{{-}} \FloatTok{0.3}\OperatorTok{*}\NormalTok{x}\OperatorTok{**}\DecValTok{2} \OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{2}\NormalTok{, }\DecValTok{100}\NormalTok{)}
+\NormalTok{df\_nonlinear }\OperatorTok{=}\NormalTok{ pd.DataFrame(\{}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{: x, }\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{: y\})}
+
+\CommentTok{\# Fit linear vs quadratic}
+\NormalTok{model\_linear }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}y \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_nonlinear).fit()}
+\NormalTok{model\_quadratic }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}y \textasciitilde{} x + I(x**2)\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_nonlinear).fit()}
+
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Linear fit}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{ax1.scatter(x, y, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}k\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{0.5}\NormalTok{)}
+\NormalTok{ax1.plot(x, model\_linear.fittedvalues, }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Linear (R²=}\SpecialCharTok{\{}\NormalTok{model\_linear}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}X\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Y\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Linear Fit (Misses the Curve)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax1.legend()}
+
+\CommentTok{\# Quadratic fit}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{ax2.scatter(x, y, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}k\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{0.5}\NormalTok{)}
+\NormalTok{ax2.plot(x, model\_quadratic.fittedvalues, }\StringTok{\textquotesingle{}g{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Quadratic (R²=}\SpecialCharTok{\{}\NormalTok{model\_quadratic}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}X\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Y\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Quadratic Fit (Captures the Curve)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax2.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Quadratic Model Coefficients:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"y = }\SpecialCharTok{\{}\NormalTok{model\_quadratic}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ + }\SpecialCharTok{\{}\NormalTok{model\_quadratic}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{x + }\SpecialCharTok{\{}\NormalTok{model\_quadratic}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{2}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{x²"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_002.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Quadratic Model Coefficients:
+y = 4.90 + 1.88x + -0.285x²
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Real example: mpg vs horsepower (often nonlinear)}
+\NormalTok{model\_hp\_linear }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}mpg \textasciitilde{} horsepower\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{mpg).fit()}
+\NormalTok{model\_hp\_quad }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}mpg \textasciitilde{} horsepower + I(horsepower**2)\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{mpg).fit()}
+
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{6}\NormalTok{))}
+\NormalTok{ax.scatter(mpg[}\StringTok{\textquotesingle{}horsepower\textquotesingle{}}\NormalTok{], mpg[}\StringTok{\textquotesingle{}mpg\textquotesingle{}}\NormalTok{], alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}k\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{0.5}\NormalTok{)}
+
+\NormalTok{hp\_range }\OperatorTok{=}\NormalTok{ np.linspace(mpg[}\StringTok{\textquotesingle{}horsepower\textquotesingle{}}\NormalTok{].}\BuiltInTok{min}\NormalTok{(), mpg[}\StringTok{\textquotesingle{}horsepower\textquotesingle{}}\NormalTok{].}\BuiltInTok{max}\NormalTok{(), }\DecValTok{100}\NormalTok{)}
+\NormalTok{pred\_linear }\OperatorTok{=}\NormalTok{ model\_hp\_linear.predict(pd.DataFrame(\{}\StringTok{\textquotesingle{}horsepower\textquotesingle{}}\NormalTok{: hp\_range\}))}
+\NormalTok{pred\_quad }\OperatorTok{=}\NormalTok{ model\_hp\_quad.predict(pd.DataFrame(\{}\StringTok{\textquotesingle{}horsepower\textquotesingle{}}\NormalTok{: hp\_range\}))}
+
+\NormalTok{ax.plot(hp\_range, pred\_linear, }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Linear (R²=}\SpecialCharTok{\{}\NormalTok{model\_hp\_linear}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.plot(hp\_range, pred\_quad, }\StringTok{\textquotesingle{}g{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Quadratic (R²=}\SpecialCharTok{\{}\NormalTok{model\_hp\_quad}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Horsepower\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}MPG\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Linear vs Quadratic: mpg \textasciitilde{} horsepower\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"R² improvement: }\SpecialCharTok{\{}\NormalTok{model\_hp\_quad}\SpecialCharTok{.}\NormalTok{rsquared }\OperatorTok{{-}}\NormalTok{ model\_hp\_linear}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_003.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+R² improvement: 0.0816
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 3: Polynomial Regression]
+
+Use the \texttt{diamonds} dataset
+(sample 1000 rows for speed).
+
+\textbf{3.1} Fit a linear model:
+\texttt{price \textasciitilde{} carat}
+
+\textbf{3.2} Fit a quadratic model:
+\texttt{price \textasciitilde{} carat + carat²}
+
+\textbf{3.3} Compare the R² values.
+Which model fits better?
+
+\textbf{3.4} Plot both fits on the same
+scatter plot.
+
+\end{exbox}
+
+\subsection{Log Transformations
+(Multiplicative Relationships)}
+
+When the relationship is multiplicative
+or exponential, log transformations
+help:
+
+\textbf{Log-Linear}:
+\(\log(Y) = \beta_0 + \beta_1 X + \epsilon\)
+
+\begin{itemize}
+\tightlist
+\item
+  Interpretation: 1-unit increase in X →
+  \(\beta_1 \times 100\%\) change in Y
+\end{itemize}
+
+\textbf{Log-Log}:
+\(\log(Y) = \beta_0 + \beta_1 \log(X) + \epsilon\)
+
+\begin{itemize}
+\tightlist
+\item
+  Interpretation: 1\% increase in X →
+  \(\beta_1\%\) change in Y (elasticity)
+\end{itemize}
+
+\textbf{Linear-Log}:
+\(Y = \beta_0 + \beta_1 \log(X) + \epsilon\)
+
+\begin{itemize}
+\tightlist
+\item
+  Interpretation: 1\% increase in X →
+  \(\beta_1 / 100\) unit change in Y
+\end{itemize}
+
+\textbf{Example}: Diamond price often
+has a multiplicative relationship with
+carat.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Compare transformations on diamond price}
+\NormalTok{diamonds\_sample }\OperatorTok{=}\NormalTok{ diamonds.sample(}\DecValTok{1000}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# Different models}
+\NormalTok{model\_linear }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}price \textasciitilde{} carat\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{diamonds\_sample).fit()}
+\NormalTok{model\_log\_y }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}np.log(price) \textasciitilde{} carat\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{diamonds\_sample).fit()}
+\NormalTok{model\_log\_log }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}np.log(price) \textasciitilde{} np.log(carat)\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{diamonds\_sample).fit()}
+
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{3}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{15}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+
+\CommentTok{\# Linear}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].scatter(diamonds\_sample[}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{], diamonds\_sample[}\StringTok{\textquotesingle{}price\textquotesingle{}}\NormalTok{], alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, s}\OperatorTok{=}\DecValTok{10}\NormalTok{)}
+\NormalTok{carat\_range }\OperatorTok{=}\NormalTok{ np.linspace(}\FloatTok{0.2}\NormalTok{, }\DecValTok{3}\NormalTok{, }\DecValTok{100}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].plot(carat\_range, model\_linear.predict(pd.DataFrame(\{}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{: carat\_range\})), }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].set\_xlabel(}\StringTok{\textquotesingle{}Carat\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].set\_ylabel(}\StringTok{\textquotesingle{}Price\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].set\_title(}\SpecialStringTok{f\textquotesingle{}Linear: R²=}\SpecialCharTok{\{}\NormalTok{model\_linear}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Log{-}linear}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].scatter(diamonds\_sample[}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{], np.log(diamonds\_sample[}\StringTok{\textquotesingle{}price\textquotesingle{}}\NormalTok{]), alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, s}\OperatorTok{=}\DecValTok{10}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].plot(carat\_range, model\_log\_y.predict(pd.DataFrame(\{}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{: carat\_range\})), }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].set\_xlabel(}\StringTok{\textquotesingle{}Carat\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].set\_ylabel(}\StringTok{\textquotesingle{}log(Price)\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].set\_title(}\SpecialStringTok{f\textquotesingle{}Log{-}Linear: R²=}\SpecialCharTok{\{}\NormalTok{model\_log\_y}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Log{-}log}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].scatter(np.log(diamonds\_sample[}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{]), np.log(diamonds\_sample[}\StringTok{\textquotesingle{}price\textquotesingle{}}\NormalTok{]), alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, s}\OperatorTok{=}\DecValTok{10}\NormalTok{)}
+\NormalTok{log\_carat }\OperatorTok{=}\NormalTok{ np.log(carat\_range)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].plot(log\_carat, model\_log\_log.predict(pd.DataFrame(\{}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{: carat\_range\})), }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].set\_xlabel(}\StringTok{\textquotesingle{}log(Carat)\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].set\_ylabel(}\StringTok{\textquotesingle{}log(Price)\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].set\_title(}\SpecialStringTok{f\textquotesingle{}Log{-}Log: R²=}\SpecialCharTok{\{}\NormalTok{model\_log\_log}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.3f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Log{-}Log Model Interpretation:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"β₁ = }\SpecialCharTok{\{}\NormalTok{model\_log\_log}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"→ 1\% increase in carat → }\SpecialCharTok{\{}\NormalTok{model\_log\_log}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{\% increase in price (elasticity)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_004.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Log-Log Model Interpretation:
+β₁ = 1.672
+→ 1% increase in carat → 1.67% increase in price (elasticity)
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 4: Log Transformations]
+
+Use the \texttt{mpg} dataset.
+
+\textbf{4.1} Fit three models predicting
+mpg from weight:
+
+\begin{itemize}
+\tightlist
+\item
+  Linear:
+  \texttt{mpg \textasciitilde{} weight}
+\item
+  Log-linear:
+  \texttt{log(\allowbreak{}mpg) \textasciitilde{} weight}
+\item
+  Log-log:
+  \texttt{log(\allowbreak{}mpg) \textasciitilde{} log(\allowbreak{}weight)}
+\end{itemize}
+
+\textbf{4.2} Compare the R² values.
+Which transformation works best?
+
+\textbf{4.3} For the best model,
+interpret the coefficient for weight.
+
+\end{exbox}
+
+\subsection{Categorical Predictors}
+
+Categorical variables are automatically
+converted to dummy variables in
+statsmodels.
+
+\textbf{Example}: For a variable
+\texttt{color} with levels \{red, blue,
+green\}:
+
+\begin{itemize}
+\tightlist
+\item
+  Reference category: red (or first
+  alphabetically)
+\item
+  Dummy variables:
+  \texttt{color[\allowbreak{}T.\allowbreak{}blue]},
+  \texttt{color[\allowbreak{}T.\allowbreak{}green]}
+\end{itemize}
+
+\textbf{Interpretation}:
+
+\begin{itemize}
+\tightlist
+\item
+  Coefficient = difference from
+  reference category
+\item
+  Use \texttt{C(\allowbreak{})} to
+  explicitly mark categorical variables
+\end{itemize}
+
+\textbf{Example}: Tip differences by day
+of week.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Categorical predictor: day of week}
+\NormalTok{model\_day }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}tip \textasciitilde{} C(day)\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{tips).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Regression with Categorical Predictor: tip \textasciitilde{} day"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(model\_day.summary())}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Regression with Categorical Predictor: tip ~ day
+============================================================
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:                    tip   R-squared:                       0.020
+Model:                            OLS   Adj. R-squared:                  0.008
+Method:                 Least Squares   F-statistic:                     1.672
+Date:                Thu, 19 Feb 2026   Prob (F-statistic):              0.174
+Time:                        22:19:01   Log-Likelihood:                -422.43
+No. Observations:                 244   AIC:                             852.9
+Df Residuals:                     240   BIC:                             866.8
+Df Model:                           3                                         
+Covariance Type:            nonrobust                                         
+=================================================================================
+                    coef    std err          t      P>|t|      [0.025      0.975]
+---------------------------------------------------------------------------------
+Intercept         2.7715      0.175     15.837      0.000       2.427       3.116
+C(day)[T.Fri]    -0.0367      0.361     -0.102      0.919      -0.748       0.675
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Interpretation}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Interpretation:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"• Reference category: }\SpecialCharTok{\{}\NormalTok{tips[}\StringTok{\textquotesingle{}day\textquotesingle{}}\NormalTok{]}\SpecialCharTok{.}\NormalTok{unique()[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ (intercept)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"• Average tip on reference day: $}\SpecialCharTok{\{}\NormalTok{model\_day}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\ControlFlowTok{for}\NormalTok{ param, value }\KeywordTok{in}\NormalTok{ model\_day.params[}\DecValTok{1}\NormalTok{:].items():}
+\NormalTok{    day }\OperatorTok{=}\NormalTok{ param.split(}\StringTok{\textquotesingle{}[T.\textquotesingle{}}\NormalTok{)[}\DecValTok{1}\NormalTok{].rstrip(}\StringTok{\textquotesingle{}]\textquotesingle{}}\NormalTok{)}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"• }\SpecialCharTok{\{}\NormalTok{day}\SpecialCharTok{\}}\SpecialStringTok{ vs reference: $}\SpecialCharTok{\{}\NormalTok{value}\SpecialCharTok{:+.2f\}}\SpecialStringTok{ difference"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Interpretation:
+--------------------------------------------------
+• Reference category: Sun (intercept)
+• Average tip on reference day: $2.77
+• Fri vs reference: $-0.04 difference
+• Sat vs reference: $+0.22 difference
+• Sun vs reference: $+0.48 difference
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Change reference category}
+\NormalTok{model\_day\_reref }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}tip \textasciitilde{} C(day, Treatment(reference="Sun"))\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{tips).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{With Sunday as reference:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(model\_day\_reref.params)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+With Sunday as reference:
+Intercept                                     3.255132
+C(day, Treatment(reference="Sun"))[T.Thur]   -0.483680
+C(day, Treatment(reference="Sun"))[T.Fri]    -0.520395
+C(day, Treatment(reference="Sun"))[T.Sat]    -0.262028
+dtype: float64
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 5: Categorical Variables]
+
+Use the \texttt{mpg} dataset.
+
+\textbf{5.1} Fit a model:
+\texttt{mpg \textasciitilde{} C(\allowbreak{}origin)}
+where origin is the
+car\textquotesingle s country of
+manufacture.
+
+\begin{itemize}
+\tightlist
+\item
+  What is the reference category?
+\item
+  What is the average mpg for the
+  reference category?
+\end{itemize}
+
+\textbf{5.2} Interpret each coefficient.
+Which origin has the highest average
+mpg?
+
+\textbf{5.3} Create a bar plot showing
+mean mpg by origin with error bars.
+
+\end{exbox}
+
+\subsection{Mixed Models (Continuous +
+Categorical)}
+
+Combining continuous and categorical
+predictors:
+
+\textbf{Additive model}:
+\(Y = \beta_0 + \beta_1 X + \beta_2 D + \epsilon\)
+
+\begin{itemize}
+\tightlist
+\item
+  Parallel lines for different
+  categories
+\end{itemize}
+
+\textbf{Interaction model}:
+\(Y = \beta_0 + \beta_1 X + \beta_2 D + \beta_3 (X \times D) + \epsilon\)
+
+\begin{itemize}
+\tightlist
+\item
+  Different slopes for different
+  categories
+\end{itemize}
+
+\textbf{Syntax}:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{y \textasciitilde{} x + C(\allowbreak{}cat)}
+  → additive
+\item
+  \texttt{y \textasciitilde{} x * C(\allowbreak{}cat)}
+  → interaction (includes main effects)
+\item
+  \texttt{y \textasciitilde{} x:C(\allowbreak{}cat)}
+  → interaction only (no main effects)
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Additive model: tip \textasciitilde{} total\_bill + smoker}
+\NormalTok{model\_additive }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}tip \textasciitilde{} total\_bill + C(smoker)\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{tips).fit()}
+
+\CommentTok{\# Interaction model: tip \textasciitilde{} total\_bill * smoker}
+\NormalTok{model\_interaction }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}tip \textasciitilde{} total\_bill * C(smoker)\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{tips).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Additive Model: tip \textasciitilde{} total\_bill + smoker"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(model\_additive.params)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{R² = }\SpecialCharTok{\{}\NormalTok{model\_additive}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{"} \OperatorTok{+} \StringTok{"="} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Interaction Model: tip \textasciitilde{} total\_bill * smoker"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(model\_interaction.params)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{R² = }\SpecialCharTok{\{}\NormalTok{model\_interaction}\SpecialCharTok{.}\NormalTok{rsquared}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Additive Model: tip ~ total_bill + smoker
+Intercept          0.814299
+C(smoker)[T.No]    0.148924
+total_bill         0.105722
+dtype: float64
+
+R² = 0.4593
+
+==================================================
+
+Interaction Model: tip ~ total_bill * smoker
+Intercept                     1.564271
+C(smoker)[T.No]              -1.204203
+total_bill                    0.069590
+total_bill:C(smoker)[T.No]    0.067566
+dtype: float64
+
+R² = 0.5060
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize both models}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\NormalTok{colors }\OperatorTok{=}\NormalTok{ \{}\StringTok{\textquotesingle{}No\textquotesingle{}}\NormalTok{: }\StringTok{\textquotesingle{}blue\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Yes\textquotesingle{}}\NormalTok{: }\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{\}}
+\NormalTok{bill\_range }\OperatorTok{=}\NormalTok{ np.linspace(tips[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{].}\BuiltInTok{min}\NormalTok{(), tips[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{].}\BuiltInTok{max}\NormalTok{(), }\DecValTok{100}\NormalTok{)}
+
+\CommentTok{\# Additive model (parallel lines)}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\ControlFlowTok{for}\NormalTok{ smoker }\KeywordTok{in}\NormalTok{ [}\StringTok{\textquotesingle{}No\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Yes\textquotesingle{}}\NormalTok{]:}
+\NormalTok{    subset }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}smoker\textquotesingle{}}\NormalTok{] }\OperatorTok{==}\NormalTok{ smoker]}
+\NormalTok{    ax1.scatter(subset[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{], subset[}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{], alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, }
+\NormalTok{                c}\OperatorTok{=}\NormalTok{colors[smoker], label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Smoker=}\SpecialCharTok{\{}\NormalTok{smoker}\SpecialCharTok{\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{, s}\OperatorTok{=}\DecValTok{30}\NormalTok{)}
+    
+\NormalTok{    pred\_df }\OperatorTok{=}\NormalTok{ pd.DataFrame(\{}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{: bill\_range, }\StringTok{\textquotesingle{}smoker\textquotesingle{}}\NormalTok{: smoker\})}
+\NormalTok{    ax1.plot(bill\_range, model\_additive.predict(pred\_df), }
+\NormalTok{             c}\OperatorTok{=}\NormalTok{colors[smoker], linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Total Bill ($)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Tip ($)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Additive Model (Parallel Lines)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax1.legend()}
+
+\CommentTok{\# Interaction model (different slopes)}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\ControlFlowTok{for}\NormalTok{ smoker }\KeywordTok{in}\NormalTok{ [}\StringTok{\textquotesingle{}No\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Yes\textquotesingle{}}\NormalTok{]:}
+\NormalTok{    subset }\OperatorTok{=}\NormalTok{ tips[tips[}\StringTok{\textquotesingle{}smoker\textquotesingle{}}\NormalTok{] }\OperatorTok{==}\NormalTok{ smoker]}
+\NormalTok{    ax2.scatter(subset[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{], subset[}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{], alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, }
+\NormalTok{                c}\OperatorTok{=}\NormalTok{colors[smoker], label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Smoker=}\SpecialCharTok{\{}\NormalTok{smoker}\SpecialCharTok{\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{, s}\OperatorTok{=}\DecValTok{30}\NormalTok{)}
+    
+\NormalTok{    pred\_df }\OperatorTok{=}\NormalTok{ pd.DataFrame(\{}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{: bill\_range, }\StringTok{\textquotesingle{}smoker\textquotesingle{}}\NormalTok{: smoker\})}
+\NormalTok{    ax2.plot(bill\_range, model\_interaction.predict(pred\_df), }
+\NormalTok{             c}\OperatorTok{=}\NormalTok{colors[smoker], linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}Total Bill ($)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Tip ($)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Interaction Model (Different Slopes)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax2.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_005.png}
+
+\begin{exbox}[Exercise 6: Mixed Models]
+
+Use the \texttt{mpg} dataset.
+
+\textbf{6.1} Fit an additive model:
+\texttt{mpg \textasciitilde{} horsepower + C(\allowbreak{}origin)}
+
+\textbf{6.2} Fit an interaction model:
+\texttt{mpg \textasciitilde{} horsepower * C(\allowbreak{}origin)}
+
+\textbf{6.3} Is the interaction
+significant? Compare the models using R²
+and check the interaction p-values.
+
+\textbf{6.4} Create a plot showing the
+regression lines for each origin.
+
+\end{exbox}
+
+\subsection{Robust Regression}
+
+Standard OLS is sensitive to outliers.
+Robust regression methods downweight
+outliers:
+
+\textbf{Methods in statsmodels}:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{RLM} (Robust Linear Model)
+  with M-estimators
+\item
+  Huber\textquotesingle s T norm
+  (default): downweights but
+  doesn\textquotesingle t fully ignore
+  outliers
+\item
+  Tukey\textquotesingle s bisquare: can
+  completely ignore extreme outliers
+\end{itemize}
+
+\textbf{When to use}:
+
+\begin{itemize}
+\tightlist
+\item
+  Data has outliers you want to be
+  robust against
+\item
+  Residuals have heavy tails
+\item
+  You suspect influential observations
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Create data with outliers}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n }\OperatorTok{=} \DecValTok{100}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{10}\NormalTok{, n)}
+\NormalTok{y }\OperatorTok{=} \DecValTok{2} \OperatorTok{+} \FloatTok{1.5} \OperatorTok{*}\NormalTok{ x }\OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, n)}
+
+\CommentTok{\# Add outliers}
+\NormalTok{outlier\_idx }\OperatorTok{=}\NormalTok{ [}\DecValTok{10}\NormalTok{, }\DecValTok{25}\NormalTok{, }\DecValTok{50}\NormalTok{, }\DecValTok{75}\NormalTok{, }\DecValTok{90}\NormalTok{]}
+\NormalTok{y[outlier\_idx] }\OperatorTok{=}\NormalTok{ y[outlier\_idx] }\OperatorTok{+}\NormalTok{ np.array([}\OperatorTok{{-}}\DecValTok{15}\NormalTok{, }\OperatorTok{{-}}\DecValTok{12}\NormalTok{, }\DecValTok{18}\NormalTok{, }\DecValTok{15}\NormalTok{, }\DecValTok{50}\NormalTok{])}
+
+\NormalTok{df\_outliers }\OperatorTok{=}\NormalTok{ pd.DataFrame(\{}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{: x, }\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{: y\})}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Compare OLS vs Robust Regression}
+\NormalTok{model\_ols }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}y \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_outliers).fit()}
+\NormalTok{model\_rlm }\OperatorTok{=}\NormalTok{ smf.rlm(}\StringTok{\textquotesingle{}y \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_outliers, M}\OperatorTok{=}\NormalTok{sm.robust.norms.HuberT()).fit()}
+\NormalTok{model\_tukey }\OperatorTok{=}\NormalTok{ smf.rlm(}\StringTok{\textquotesingle{}y \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_outliers, M}\OperatorTok{=}\NormalTok{sm.robust.norms.TukeyBiweight()).fit()}
+
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{6}\NormalTok{))}
+
+\NormalTok{ax.scatter(x, y, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}k\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, s}\OperatorTok{=}\DecValTok{50}\NormalTok{)}
+\NormalTok{ax.scatter(x[outlier\_idx], y[outlier\_idx], c}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, s}\OperatorTok{=}\DecValTok{100}\NormalTok{, marker}\OperatorTok{=}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{, linewidths}\OperatorTok{=}\DecValTok{3}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Outliers\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{ax.plot(x, model\_ols.fittedvalues, }\StringTok{\textquotesingle{}b{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}OLS: y = }\SpecialCharTok{\{}\NormalTok{model\_ols}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ + }\SpecialCharTok{\{}\NormalTok{model\_ols}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{x\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.plot(x, model\_rlm.fittedvalues, }\StringTok{\textquotesingle{}g{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Huber: y = }\SpecialCharTok{\{}\NormalTok{model\_rlm}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ + }\SpecialCharTok{\{}\NormalTok{model\_rlm}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{x\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.plot(x, model\_tukey.fittedvalues, }\StringTok{\textquotesingle{}r:\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Tukey: y = }\SpecialCharTok{\{}\NormalTok{model\_tukey}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{ + }\SpecialCharTok{\{}\NormalTok{model\_tukey}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{x\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# True line}
+\NormalTok{ax.plot(x, }\DecValTok{2} \OperatorTok{+} \FloatTok{1.5}\OperatorTok{*}\NormalTok{x, }\StringTok{\textquotesingle{}k{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\FloatTok{1.5}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}True: y = 2.00 + 1.50x\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}X\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Y\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}OLS vs Robust Regression with Outliers\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{14}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Model Comparison:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Method\textquotesingle{}}\SpecialCharTok{:\textless{}15\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Intercept\textquotesingle{}}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Slope\textquotesingle{}}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}True\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"} \OperatorTok{*} \DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}OLS\textquotesingle{}}\SpecialCharTok{:\textless{}15\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_ols}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_ols}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}(biased)\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Huber\textquotesingle{}}\SpecialCharTok{:\textless{}15\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_rlm}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_rlm}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Tukey\textquotesingle{}}\SpecialCharTok{:\textless{}15\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_tukey}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_tukey}\SpecialCharTok{.}\NormalTok{params[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}True\textquotesingle{}}\SpecialCharTok{:\textless{}15\}}\SpecialStringTok{ }\SpecialCharTok{\{}\FloatTok{2.0}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\FloatTok{1.5}\SpecialCharTok{:\textgreater{}10.3f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}\textquotesingle{}}\SpecialCharTok{:\textgreater{}15\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_006.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Model Comparison:
+Method           Intercept      Slope            True
+--------------------------------------------------
+OLS                  0.425      1.906        (biased)
+Huber                1.693      1.542                
+Tukey                1.814      1.516                
+True                 2.000      1.500                
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Examine weights assigned to observations}
+\NormalTok{weights\_huber }\OperatorTok{=}\NormalTok{ model\_rlm.weights}
+\NormalTok{weights\_tukey }\OperatorTok{=}\NormalTok{ model\_tukey.weights}
+
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{ax1.bar(}\BuiltInTok{range}\NormalTok{(n), weights\_huber, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax1.scatter(outlier\_idx, weights\_huber[outlier\_idx], c}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, s}\OperatorTok{=}\DecValTok{100}\NormalTok{, zorder}\OperatorTok{=}\DecValTok{5}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Observation Index\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Weight\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Huber Weights (Outliers Downweighted)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{ax2.bar(}\BuiltInTok{range}\NormalTok{(n), weights\_tukey, color}\OperatorTok{=}\StringTok{\textquotesingle{}orange\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax2.scatter(outlier\_idx, weights\_tukey[outlier\_idx], c}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, s}\OperatorTok{=}\DecValTok{100}\NormalTok{, zorder}\OperatorTok{=}\DecValTok{5}\NormalTok{)}
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}Observation Index\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Weight\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Tukey Weights (Outliers May Get Zero Weight)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Outlier weights (indices }\SpecialCharTok{\{}\NormalTok{outlier\_idx}\SpecialCharTok{\}}\SpecialStringTok{):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Huber: }\SpecialCharTok{\{}\NormalTok{weights\_huber[outlier\_idx]}\SpecialCharTok{.}\BuiltInTok{round}\NormalTok{(}\DecValTok{3}\NormalTok{)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Tukey: }\SpecialCharTok{\{}\NormalTok{weights\_tukey[outlier\_idx]}\SpecialCharTok{.}\BuiltInTok{round}\NormalTok{(}\DecValTok{3}\NormalTok{)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_007.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Outlier weights (indices [10, 25, 50, 75, 90]):
+Huber: 10    0.081
+25    0.105
+50    0.067
+75    0.078
+90    0.025
+dtype: float64
+Tukey: 10    0.0
+25    0.0
+50    0.0
+75    0.0
+90    0.0
+dtype: float64
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 7: Robust Regression]
+
+We\textquotesingle ll create a modified
+tips dataset with extreme outliers to
+clearly demonstrate the difference
+between OLS and robust regression.
+
+\textbf{7.1} Run the cell below to
+create
+\texttt{tips\_\allowbreak{}outliers} -
+the tips dataset with 5 extreme outliers
+added. Plot the data.
+
+\textbf{7.2} Fit three models predicting
+tip from total\_bill:
+
+\begin{itemize}
+\tightlist
+\item
+  Standard OLS
+\item
+  Robust regression with Huber norm
+\item
+  Robust regression with Tukey bisquare
+\end{itemize}
+
+\textbf{7.3} Compare the coefficients.
+How much do they differ? Which method is
+closest to the original (no outliers)
+relationship?
+
+\textbf{7.4} Plot all three regression
+lines on the same scatter plot. Mark the
+outliers clearly.
+
+\end{exbox}
+
+\subsection{Model Diagnostics}
+
+Always check regression assumptions:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Linearity}: Residuals vs
+  Fitted should show no pattern
+\item
+  \textbf{Normality}: Q-Q plot of
+  residuals should be approximately
+  linear
+\item
+  \textbf{Homoscedasticity}: Residuals
+  should have constant variance
+\item
+  \textbf{Independence}: Residuals
+  should not be correlated (for time
+  series)
+\end{enumerate}
+
+\textbf{Example}: Diagnostic plots for a
+regression model.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Fit a model for diagnostics}
+\NormalTok{model }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}mpg \textasciitilde{} horsepower + weight\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{mpg).fit()}
+
+\CommentTok{\# Diagnostic plots}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{2}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{10}\NormalTok{))}
+
+\CommentTok{\# 1. Residuals vs Fitted}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{, }\DecValTok{0}\NormalTok{]}
+\NormalTok{ax1.scatter(model.fittedvalues, model.resid, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{)}
+\NormalTok{ax1.axhline(}\DecValTok{0}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Fitted Values\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Residuals\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\StringTok{\textquotesingle{}Residuals vs Fitted\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# 2. Q{-}Q Plot}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{]}
+\NormalTok{stats.probplot(model.resid, dist}\OperatorTok{=}\StringTok{"norm"}\NormalTok{, plot}\OperatorTok{=}\NormalTok{ax2)}
+\NormalTok{ax2.set\_title(}\StringTok{\textquotesingle{}Normal Q{-}Q Plot\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# 3. Scale{-}Location (sqrt of standardized residuals vs fitted)}
+\NormalTok{ax3 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{, }\DecValTok{0}\NormalTok{]}
+\NormalTok{standardized\_resid }\OperatorTok{=}\NormalTok{ model.get\_influence().resid\_studentized\_internal}
+\NormalTok{ax3.scatter(model.fittedvalues, np.sqrt(np.}\BuiltInTok{abs}\NormalTok{(standardized\_resid)), alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{)}
+\NormalTok{ax3.set\_xlabel(}\StringTok{\textquotesingle{}Fitted Values\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax3.set\_ylabel(}\StringTok{\textquotesingle{}√|Standardized Residuals|\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax3.set\_title(}\StringTok{\textquotesingle{}Scale{-}Location (Check Homoscedasticity)\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# 4. Residuals vs Leverage}
+\NormalTok{ax4 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{]}
+\NormalTok{influence }\OperatorTok{=}\NormalTok{ model.get\_influence()}
+\NormalTok{leverage }\OperatorTok{=}\NormalTok{ influence.hat\_matrix\_diag}
+\NormalTok{ax4.scatter(leverage, standardized\_resid, alpha}\OperatorTok{=}\FloatTok{0.6}\NormalTok{)}
+\NormalTok{ax4.axhline(}\DecValTok{0}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax4.set\_xlabel(}\StringTok{\textquotesingle{}Leverage\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax4.set\_ylabel(}\StringTok{\textquotesingle{}Standardized Residuals\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax4.set\_title(}\StringTok{\textquotesingle{}Residuals vs Leverage\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch7_008.png}
+
+\begin{exbox}[Exercise 8: Model Diagnostics]
+
+Use the
+\texttt{diamonds\_\allowbreak{}sample}
+dataset (1000 rows).
+
+\textbf{8.1} Fit a linear model:
+\texttt{price \textasciitilde{} carat + depth + table}
+
+\textbf{8.2} Create the four diagnostic
+plots:
+
+\begin{itemize}
+\tightlist
+\item
+  Residuals vs Fitted
+\item
+  Q-Q plot of residuals
+\item
+  Scale-Location plot
+\item
+  Residuals vs Leverage
+\end{itemize}
+
+\textbf{8.3} Based on the diagnostics,
+are the assumptions met? What
+improvements might help?
+
+\end{exbox}
+
+\subsection{Weighted Least Squares (WLS)
+- Heteroscedasticity}
+
+When variance is not constant
+(heteroscedasticity), OLS standard
+errors are incorrect.
+
+\textbf{WLS Solution}: Weight
+observations by inverse of their
+variance.
+
+\textbf{Model}: Minimize
+\(\sum w_i (y_i - \hat{y}_i)^2\) where
+\(w_i = 1/\sigma_i^2\)
+
+\textbf{When to use}:
+
+\begin{itemize}
+\tightlist
+\item
+  Residual plots show "funnel" pattern
+  (variance increases with fitted
+  values)
+\item
+  Breusch-Pagan test rejects
+  homoscedasticity
+\item
+  Known variance structure (e.g.,
+  aggregated data)
+\end{itemize}
+
+\textbf{Example}: Data where variance
+increases with the predictor.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Weighted Least Squares}
+\ImportTok{from}\NormalTok{ statsmodels.stats.diagnostic }\ImportTok{import}\NormalTok{ het\_breuschpagan}
+
+\CommentTok{\# Generate heteroscedastic data: variance increases with x}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n }\OperatorTok{=} \DecValTok{150}
+\NormalTok{x\_wls }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{1}\NormalTok{, }\DecValTok{10}\NormalTok{, n)}
+\NormalTok{sigma\_x }\OperatorTok{=} \FloatTok{0.3} \OperatorTok{+} \FloatTok{0.4} \OperatorTok{*}\NormalTok{ x\_wls  }\CommentTok{\# Variance increases with x}
+\NormalTok{y\_wls }\OperatorTok{=} \FloatTok{1.0} \OperatorTok{+} \FloatTok{2.5} \OperatorTok{*}\NormalTok{ x\_wls }\OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, sigma\_x)}
+\NormalTok{df\_wls }\OperatorTok{=}\NormalTok{ pd.DataFrame(\{}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{: x\_wls, }\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{: y\_wls\})}
+
+\CommentTok{\# Fit OLS}
+\NormalTok{model\_ols }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}y \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_wls).fit()}
+
+\CommentTok{\# Breusch{-}Pagan test}
+\NormalTok{bp\_stat, bp\_pval, \_, \_ }\OperatorTok{=}\NormalTok{ het\_breuschpagan(model\_ols.resid, model\_ols.model.exog)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Breusch{-}Pagan Test: stat=}\SpecialCharTok{\{}\NormalTok{bp\_stat}\SpecialCharTok{:.2f\}}\SpecialStringTok{, p{-}value=}\SpecialCharTok{\{}\NormalTok{bp\_pval}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Heteroscedasticity detected!"} \ControlFlowTok{if}\NormalTok{ bp\_pval }\OperatorTok{\textless{}} \FloatTok{0.05} \ControlFlowTok{else} \StringTok{"No evidence"}\NormalTok{)}
+
+\CommentTok{\# Estimate weights from OLS residuals}
+\NormalTok{abs\_resid }\OperatorTok{=}\NormalTok{ np.}\BuiltInTok{abs}\NormalTok{(model\_ols.resid)}
+\NormalTok{var\_model }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}abs\_resid \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{pd.DataFrame(\{}\StringTok{\textquotesingle{}abs\_resid\textquotesingle{}}\NormalTok{: abs\_resid, }\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{: x\_wls\})).fit()}
+\NormalTok{estimated\_sigma }\OperatorTok{=}\NormalTok{ np.maximum(var\_model.predict(), }\FloatTok{0.1}\NormalTok{)}
+\NormalTok{weights }\OperatorTok{=} \DecValTok{1} \OperatorTok{/}\NormalTok{ (estimated\_sigma }\OperatorTok{**} \DecValTok{2}\NormalTok{)}
+
+\CommentTok{\# Fit WLS}
+\NormalTok{model\_wls }\OperatorTok{=}\NormalTok{ smf.wls(}\StringTok{\textquotesingle{}y \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_wls, weights}\OperatorTok{=}\NormalTok{weights).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{"} \OperatorTok{+} \StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"OLS vs WLS Comparison:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}\textquotesingle{}}\SpecialCharTok{:20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}OLS\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}WLS\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Intercept\textquotesingle{}}\SpecialCharTok{:20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_ols}\SpecialCharTok{.}\NormalTok{params[}\StringTok{\textquotesingle{}Intercept\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_wls}\SpecialCharTok{.}\NormalTok{params[}\StringTok{\textquotesingle{}Intercept\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Slope\textquotesingle{}}\SpecialCharTok{:20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_ols}\SpecialCharTok{.}\NormalTok{params[}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_wls}\SpecialCharTok{.}\NormalTok{params[}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Slope SE\textquotesingle{}}\SpecialCharTok{:20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_ols}\SpecialCharTok{.}\NormalTok{bse[}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_wls}\SpecialCharTok{.}\NormalTok{bse[}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{True values: Intercept=1.0, Slope=2.5"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Breusch-Pagan Test: stat=26.10, p-value=0.0000
+Heteroscedasticity detected!
+
+============================================================
+OLS vs WLS Comparison:
+============================================================
+                              OLS          WLS
+Intercept                  0.8325       1.0127
+Slope                      2.5004       2.4578
+Slope SE                   0.0815       0.0624
+
+True values: Intercept=1.0, Slope=2.5
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 9: Weighted Least Squares]
+
+Use the
+\texttt{diamonds\_\allowbreak{}sample}
+dataset.
+
+\textbf{9.1} Fit OLS:
+\texttt{price \textasciitilde{} carat}.
+Plot residuals vs fitted values. Do you
+see heteroscedasticity?
+
+\textbf{9.2} Run the Breusch-Pagan test
+to confirm heteroscedasticity.
+
+\textbf{9.3} Fit a WLS model using
+weights estimated from OLS residuals (as
+in the example).
+
+\textbf{9.4} Compare slope standard
+errors between OLS and WLS. Which is
+more efficient?
+
+\end{exbox}
+
+\subsection{Time Series Regression -
+Autocorrelated Errors}
+
+In time series, residuals are often
+correlated over time (autocorrelation).
+
+\textbf{Problem}: OLS standard errors
+are incorrect when errors are
+autocorrelated.
+
+\textbf{Detection}:
+
+\begin{itemize}
+\tightlist
+\item
+  Durbin-Watson statistic: DW ≈ 2 means
+  no autocorrelation
+\item
+  ACF plot of residuals
+\end{itemize}
+
+\textbf{Solution}: GLS with AR(1) errors
+(Cochrane-Orcutt transformation)
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Time Series with Autocorrelated Errors}
+\ImportTok{from}\NormalTok{ statsmodels.stats.stattools }\ImportTok{import}\NormalTok{ durbin\_watson}
+
+\CommentTok{\# Generate AR(1) errors}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n\_ts }\OperatorTok{=} \DecValTok{100}
+\NormalTok{rho }\OperatorTok{=} \FloatTok{0.7}
+
+\NormalTok{t }\OperatorTok{=}\NormalTok{ np.arange(}\DecValTok{1}\NormalTok{, n\_ts }\OperatorTok{+} \DecValTok{1}\NormalTok{)}
+\NormalTok{x\_ts }\OperatorTok{=} \FloatTok{0.1} \OperatorTok{*}\NormalTok{ t }\OperatorTok{+}\NormalTok{ np.sin(t }\OperatorTok{/} \DecValTok{10}\NormalTok{) }\OperatorTok{*} \DecValTok{2}
+
+\NormalTok{errors }\OperatorTok{=}\NormalTok{ np.zeros(n\_ts)}
+\NormalTok{errors[}\DecValTok{0}\NormalTok{] }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{)}
+\ControlFlowTok{for}\NormalTok{ i }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(}\DecValTok{1}\NormalTok{, n\_ts):}
+\NormalTok{    errors[i] }\OperatorTok{=}\NormalTok{ rho }\OperatorTok{*}\NormalTok{ errors[i}\OperatorTok{{-}}\DecValTok{1}\NormalTok{] }\OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{)}
+
+\NormalTok{y\_ts }\OperatorTok{=} \FloatTok{1.0} \OperatorTok{+} \FloatTok{2.0} \OperatorTok{*}\NormalTok{ x\_ts }\OperatorTok{+}\NormalTok{ errors}
+\NormalTok{df\_ts }\OperatorTok{=}\NormalTok{ pd.DataFrame(\{}\StringTok{\textquotesingle{}t\textquotesingle{}}\NormalTok{: t, }\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{: x\_ts, }\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{: y\_ts\})}
+
+\CommentTok{\# Fit OLS}
+\NormalTok{model\_ts\_ols }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}y \textasciitilde{} x\textquotesingle{}}\NormalTok{, data}\OperatorTok{=}\NormalTok{df\_ts).fit()}
+\NormalTok{dw }\OperatorTok{=}\NormalTok{ durbin\_watson(model\_ts\_ols.resid)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"OLS Durbin{-}Watson: }\SpecialCharTok{\{}\NormalTok{dw}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Interpretation: }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Positive autocorrelation!\textquotesingle{}} \ControlFlowTok{if}\NormalTok{ dw }\OperatorTok{\textless{}} \FloatTok{1.5} \ControlFlowTok{else} \StringTok{\textquotesingle{}OK\textquotesingle{}}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Estimate rho and apply Cochrane{-}Orcutt}
+\NormalTok{estimated\_rho }\OperatorTok{=}\NormalTok{ np.corrcoef(model\_ts\_ols.resid[:}\OperatorTok{{-}}\DecValTok{1}\NormalTok{], model\_ts\_ols.resid[}\DecValTok{1}\NormalTok{:])[}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{]}
+\NormalTok{y\_star }\OperatorTok{=}\NormalTok{ y\_ts[}\DecValTok{1}\NormalTok{:] }\OperatorTok{{-}}\NormalTok{ estimated\_rho }\OperatorTok{*}\NormalTok{ y\_ts[:}\OperatorTok{{-}}\DecValTok{1}\NormalTok{]}
+\NormalTok{x\_star }\OperatorTok{=}\NormalTok{ x\_ts[}\DecValTok{1}\NormalTok{:] }\OperatorTok{{-}}\NormalTok{ estimated\_rho }\OperatorTok{*}\NormalTok{ x\_ts[:}\OperatorTok{{-}}\DecValTok{1}\NormalTok{]}
+
+\NormalTok{model\_ts\_gls }\OperatorTok{=}\NormalTok{ smf.ols(}\StringTok{\textquotesingle{}y\_star \textasciitilde{} x\_star\textquotesingle{}}\NormalTok{, }
+\NormalTok{                        data}\OperatorTok{=}\NormalTok{pd.DataFrame(\{}\StringTok{\textquotesingle{}y\_star\textquotesingle{}}\NormalTok{: y\_star, }\StringTok{\textquotesingle{}x\_star\textquotesingle{}}\NormalTok{: x\_star\})).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Estimated ρ: }\SpecialCharTok{\{}\NormalTok{estimated\_rho}\SpecialCharTok{:.3f\}}\SpecialStringTok{ (true: }\SpecialCharTok{\{}\NormalTok{rho}\SpecialCharTok{\}}\SpecialStringTok{)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"GLS Durbin{-}Watson: }\SpecialCharTok{\{}\NormalTok{durbin\_watson(model\_ts\_gls.resid)}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+OLS Durbin-Watson: 0.658
+Interpretation: Positive autocorrelation!
+
+Estimated ρ: 0.669 (true: 0.7)
+GLS Durbin-Watson: 1.997
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 10: Time Series Regression]
+
+Generate your own time series data and
+analyze autocorrelation.
+
+\textbf{10.1} Generate time series data
+with n=120, ρ=0.6, and model y = 0.5 +
+1.5*x + errors:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{np.random.seed(}\DecValTok{123}\NormalTok{)}
+\NormalTok{n }\OperatorTok{=} \DecValTok{120}
+\NormalTok{rho\_ex }\OperatorTok{=} \FloatTok{0.6}
+\NormalTok{t\_ex }\OperatorTok{=}\NormalTok{ np.arange(}\DecValTok{1}\NormalTok{, n }\OperatorTok{+} \DecValTok{1}\NormalTok{)}
+\NormalTok{x\_ex }\OperatorTok{=} \FloatTok{0.08} \OperatorTok{*}\NormalTok{ t\_ex }\OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\FloatTok{0.5}\NormalTok{, n).cumsum() }\OperatorTok{*} \FloatTok{0.1}
+\CommentTok{\# Generate AR(1) errors and y...}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{10.2} Fit OLS and compute the
+Durbin-Watson statistic. Is there
+autocorrelation?
+
+\textbf{10.3} Create a lag plot and ACF
+plot for the OLS residuals.
+
+\textbf{10.4} Apply the Cochrane-Orcutt
+transformation and compare DW
+statistics.
+
+\end{exbox}
+
+\subsection{Generalized Linear Models
+(GLM)}
+
+GLMs extend linear regression to
+non-normal response distributions.
+
+\textbf{Components}:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Random component}:
+  Distribution of Y (Normal, Binomial,
+  Poisson, Gamma...)
+\item
+  \textbf{Systematic component}: Linear
+  predictor η = β₀ + β₁X₁ + ...
+\item
+  \textbf{Link function}: g(μ) = η
+\end{enumerate}
+
+\textbf{Common GLMs}:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2882}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1874}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1153}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3891}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Response Type
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Distribution
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Link
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Model Name
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Continuous & Normal & Identity & Linear
+Regression \\
+Binary (0/1) & Binomial & Logit &
+Logistic Regression \\
+Count & Poisson & Log & Poisson
+Regression \\
+Positive continuous & Gamma & Log &
+Gamma Regression \\
+\end{longtable}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: GLM with different distributions}
+\CommentTok{\# Normal (Gaussian) GLM = Standard Linear Regression}
+\NormalTok{model\_normal }\OperatorTok{=}\NormalTok{ sm.GLM(tips[}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{], sm.add\_constant(tips[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{]), }
+\NormalTok{                      family}\OperatorTok{=}\NormalTok{sm.families.Gaussian()).fit()}
+
+\CommentTok{\# Gamma GLM (for positive continuous with right skew)}
+\NormalTok{model\_gamma }\OperatorTok{=}\NormalTok{ sm.GLM(tips[}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{], sm.add\_constant(tips[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{]), }
+\NormalTok{                     family}\OperatorTok{=}\NormalTok{sm.families.Gamma(link}\OperatorTok{=}\NormalTok{sm.families.links.Log())).fit()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"GLM Comparison: Predicting Tip from Total Bill"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Model\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}AIC\textquotesingle{}}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Deviance\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{45}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Normal (Gaussian)\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_normal}\SpecialCharTok{.}\NormalTok{aic}\SpecialCharTok{:\textgreater{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_normal}\SpecialCharTok{.}\NormalTok{deviance}\SpecialCharTok{:\textgreater{}12.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Gamma (log link)\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_gamma}\SpecialCharTok{.}\NormalTok{aic}\SpecialCharTok{:\textgreater{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{model\_gamma}\SpecialCharTok{.}\NormalTok{deviance}\SpecialCharTok{:\textgreater{}12.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+GLM Comparison: Predicting Tip from Total Bill
+============================================================
+
+Model                       AIC     Deviance
+---------------------------------------------
+Normal (Gaussian)        705.08       252.79
+Gamma (log link)         641.09        25.73
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 11: Generalized Linear Models]
+
+\textbf{11.1} Using the
+\texttt{diamonds\_\allowbreak{}sample}
+dataset, fit a Gamma GLM with log link
+to predict \texttt{price} from
+\texttt{carat}. Compare AIC with a
+Normal (Gaussian) GLM.
+
+\textbf{11.2} Create a binary variable
+\texttt{expensive =\allowbreak{} 1 if price > median(\allowbreak{}price)}.
+Fit a logistic regression (Binomial GLM)
+predicting \texttt{expensive} from
+\texttt{carat} and \texttt{depth}.
+Interpret the odds ratio for
+\texttt{carat}.
+
+\textbf{11.3} Generate simulated count
+data (e.g., number of events per day)
+and fit a Poisson GLM. Check for
+overdispersion by comparing the mean and
+variance of residuals.
+
+\end{exbox}
+
+\subsection{Choosing the Right Model}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4543}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5257}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Situation
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Recommended Approach
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linear relationship & Standard OLS \\
+Curved relationship & Polynomial or log
+transformation \\
+Multiplicative relationship & Log-log
+model \\
+Categorical predictors & Use
+\texttt{C(\allowbreak{}variable)} \\
+Different slopes by group & Include
+interaction terms \\
+Outliers present & Robust regression
+(RLM) \\
+Non-constant variance & Weighted LS or
+robust regression \\
+Multiple predictors & Check for
+multicollinearity (VIF) \\
+\end{longtable}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{print}\NormalTok{(}\StringTok{"KEY TAKEAWAYS"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="} \OperatorTok{*} \DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"1. LINEAR REGRESSION BASICS:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use smf.ols(\textquotesingle{}y \textasciitilde{} x\textquotesingle{}, data=df) for formula interface"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Check R² for model fit, p{-}values for significance"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"2. NONLINEAR RELATIONSHIPS:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Add polynomial terms: I(x**2), I(x**3)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use log transformations: np.log(x)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"3. CATEGORICAL VARIABLES:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Mark explicitly with C(variable)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Interpret coefficients as differences from reference"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"4. INTERACTIONS:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use * for full interaction (main + interaction)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use : for interaction only"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"5. ROBUST REGRESSION:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use smf.rlm() when outliers are present"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Huber is mild, Tukey is aggressive"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"6. ALWAYS CHECK DIAGNOSTICS:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Residual plots for patterns"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Q{-}Q plot for normality"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Consider transformations if assumptions violated"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+KEY TAKEAWAYS
+============================================================
+
+1. LINEAR REGRESSION BASICS:
+   • Use smf.ols('y ~ x', data=df) for formula interface
+   • Check R² for model fit, p-values for significance
+
+2. NONLINEAR RELATIONSHIPS:
+   • Add polynomial terms: I(x**2), I(x**3)
+   • Use log transformations: np.log(x)
+
+3. CATEGORICAL VARIABLES:
+   • Mark explicitly with C(variable)
+   • Interpret coefficients as differences from reference
+
+4. INTERACTIONS:
+   • Use * for full interaction (main + interaction)
+   • Use : for interaction only
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Practice material in the repository]
+The exercises above, with complete solutions, are in these notebooks:
+\begin{itemize}
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/7.%20Linear%20Regression/exercises_linear_regression.ipynb}{\texttt{exercises\_linear\_regression.ipynb}} (exercises; solved version available)
+\end{itemize}
+\end{exbox}

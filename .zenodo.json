@@ -1,0 +1,22 @@
+{
+  "title": "Statistics with Python: course materials and manual",
+  "upload_type": "lesson",
+  "creators": [
+    {
+      "name": "Torregrosa Cortés, Gabriel",
+      "orcid": "0000-0003-4528-5663",
+      "affiliation": "Universitat Pompeu Fabra"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "language": "eng",
+  "description": "<p>Teaching materials of the course <em>Statistics with Python</em> (Train-MELIS programme for predoctoral researchers, Department of Medicine and Life Sciences, Universitat Pompeu Fabra): course manual (PDF and LaTeX source), slides, mathematical foundations, tutorial notebooks with exercises and solutions, and guided analysis projects. Topics: data exploration, association and correlation, study design, probability, estimation and confidence intervals, hypothesis testing, linear regression, statistical learning and Bayesian statistics.</p>",
+  "keywords": [
+    "statistics",
+    "Python",
+    "teaching",
+    "life sciences",
+    "data analysis",
+    "open educational resource"
+  ]
+}

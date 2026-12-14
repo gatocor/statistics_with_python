@@ -1,0 +1,2263 @@
+\chapter{Beyond this Course}
+\label{ch:8}
+
+\begin{keybox}[Questions this chapter answers]
+\begin{itemize}
+\item What else is out there?
+\item Are there other perspectives on statistics?
+\end{itemize}
+\end{keybox}
+
+\section{Concepts}
+
+\subsection{Statistical learning
+problems}
+
+The goal of \emph{statistical learning}
+is to learn patterns from data in order
+to extract information and to predict
+results for unseen data. Many algorithms
+have been developed for specific goals
+and conditions: \emph{supervised}
+methods learn from labelled examples to
+predict a known output (regression for
+continuous outputs, classification for
+categories), while \emph{unsupervised}
+methods look for structure in unlabelled
+data (clustering, dimensionality
+reduction).
+
+\subsection{Interpretability versus
+predictive power}
+
+Simple models, such as linear
+regression, are easy to interpret: each
+parameter has a clear meaning. Flexible
+models, such as random forests or neural
+networks, can capture complex patterns
+and predict better, but their inner
+workings are harder to explain. Choosing
+a model is a trade-off between
+understanding and prediction, and
+depends on the question being asked.
+
+\subsection{Underfitting and
+overfitting}
+
+\textbf{Underfitting} happens when a
+model does not learn all the information
+contained in the data.
+\textbf{Overfitting} happens when it
+learns the data far too well, including
+the noise, so that it does not
+generalise to new data. Train and test
+splits, cross-validation and
+regularisation are the standard tools to
+detect and prevent overfitting.
+
+\subsection{Bayesian statistics}
+
+This course has focused on the
+\emph{frequentist} perspective, in which
+parameters are fixed but unknown, data
+are random, and probability describes
+long-run frequencies of repeated
+experiments. The \emph{Bayesian}
+perspective treats parameters as random
+variables, considers the observed data
+fixed, and interprets probability as a
+degree of belief that is updated with
+evidence through Bayes\textquotesingle{}
+rule:
+
+\[p(\theta \mid \text{data}) \propto p(\text{data} \mid \theta)\, p(\theta),\]
+
+that is, the \emph{posterior} is
+proportional to the \emph{likelihood}
+times the \emph{prior}. Both
+perspectives lead to similar results in
+most practical situations, but the ideas
+behind them are different.
+
+\section{Machine Learning with sklearn}
+
+This notebook introduces machine
+learning concepts using scikit-learn:
+
+\textbf{Core Concepts}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Train/Test Split}: Evaluating
+  on unseen data
+\item
+  \textbf{Cross-Validation}: Robust
+  model evaluation
+\item
+  \textbf{Overfitting vs Underfitting}:
+  Bias-variance trade-off
+\end{itemize}
+
+\textbf{Regression Tasks}:
+
+\begin{itemize}
+\tightlist
+\item
+  Linear Regression, Ridge, Lasso
+\item
+  Decision Trees, Random Forests
+\item
+  Model comparison and selection
+\end{itemize}
+
+\textbf{Classification Tasks}:
+
+\begin{itemize}
+\tightlist
+\item
+  Logistic Regression
+\item
+  Decision Trees, Random Forests
+\item
+  Evaluation metrics (accuracy,
+  precision, recall, AUC)
+\end{itemize}
+
+\textbf{Model Selection}:
+
+\begin{itemize}
+\tightlist
+\item
+  Hyperparameter tuning with
+  GridSearchCV
+\item
+  Pipelines for reproducible workflows
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ pandas }\ImportTok{as}\NormalTok{ pd}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+\ImportTok{import}\NormalTok{ seaborn }\ImportTok{as}\NormalTok{ sns}
+
+\CommentTok{\# sklearn imports}
+\ImportTok{from}\NormalTok{ sklearn.model\_selection }\ImportTok{import}\NormalTok{ train\_test\_split, cross\_val\_score, GridSearchCV, KFold}
+\ImportTok{from}\NormalTok{ sklearn.linear\_model }\ImportTok{import}\NormalTok{ LinearRegression, Ridge, Lasso, LogisticRegression}
+\ImportTok{from}\NormalTok{ sklearn.tree }\ImportTok{import}\NormalTok{ DecisionTreeRegressor, DecisionTreeClassifier}
+\ImportTok{from}\NormalTok{ sklearn.ensemble }\ImportTok{import}\NormalTok{ RandomForestRegressor, RandomForestClassifier, GradientBoostingRegressor}
+\ImportTok{from}\NormalTok{ sklearn.preprocessing }\ImportTok{import}\NormalTok{ StandardScaler, PolynomialFeatures}
+\ImportTok{from}\NormalTok{ sklearn.pipeline }\ImportTok{import}\NormalTok{ Pipeline}
+\ImportTok{from}\NormalTok{ sklearn.metrics }\ImportTok{import}\NormalTok{ mean\_squared\_error, r2\_score, accuracy\_score, classification\_report}
+\ImportTok{from}\NormalTok{ sklearn.metrics }\ImportTok{import}\NormalTok{ confusion\_matrix, ConfusionMatrixDisplay, roc\_curve, auc}
+
+\NormalTok{plt.style.use(}\StringTok{\textquotesingle{}seaborn{-}v0\_8{-}whitegrid\textquotesingle{}}\NormalTok{)}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# Load datasets}
+\NormalTok{tips }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}tips\textquotesingle{}}\NormalTok{)}
+\NormalTok{diamonds }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}diamonds\textquotesingle{}}\NormalTok{)}
+\NormalTok{mpg }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}mpg\textquotesingle{}}\NormalTok{).dropna()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Datasets loaded: tips, diamonds, mpg"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"tips: }\SpecialCharTok{\{}\NormalTok{tips}\SpecialCharTok{.}\NormalTok{shape[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ rows"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"diamonds: }\SpecialCharTok{\{}\NormalTok{diamonds}\SpecialCharTok{.}\NormalTok{shape[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ rows"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"mpg: }\SpecialCharTok{\{}\NormalTok{mpg}\SpecialCharTok{.}\NormalTok{shape[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ rows"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Datasets loaded: tips, diamonds, mpg
+tips: 244 rows
+diamonds: 53940 rows
+mpg: 392 rows
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Train/Test Split: The
+Foundation of ML Evaluation}
+
+\textbf{Key Principle}: Never evaluate a
+model on data it was trained on!
+
+\textbf{Why?} A model can memorize
+training data (overfitting) and appear
+perfect, but fail completely on new
+data.
+
+\textbf{Solution}: Split data into:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Training set} (typically
+  70-80\%): Used to fit the model
+\item
+  \textbf{Test set} (typically 20-30\%):
+  Used only for final evaluation
+\end{itemize}
+
+\textbf{Example}: Predicting diamond
+prices.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Train/Test Split}
+\CommentTok{\# Prepare data}
+\NormalTok{diamonds\_ml }\OperatorTok{=}\NormalTok{ diamonds.sample(}\DecValTok{2000}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{).copy()}
+\NormalTok{X }\OperatorTok{=}\NormalTok{ diamonds\_ml[[}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}depth\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}table\textquotesingle{}}\NormalTok{]].values}
+\NormalTok{y }\OperatorTok{=}\NormalTok{ diamonds\_ml[}\StringTok{\textquotesingle{}price\textquotesingle{}}\NormalTok{].values}
+
+\CommentTok{\# Split: 80\% train, 20\% test}
+\NormalTok{X\_train, X\_test, y\_train, y\_test }\OperatorTok{=}\NormalTok{ train\_test\_split(}
+\NormalTok{    X, y, test\_size}\OperatorTok{=}\FloatTok{0.2}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}
+\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Total samples: }\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(X)}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Training set: }\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(X\_train)}\SpecialCharTok{\}}\SpecialStringTok{ samples (}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(X\_train)}\OperatorTok{/}\BuiltInTok{len}\NormalTok{(X)}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.0f\}}\SpecialStringTok{\%)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Test set: }\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(X\_test)}\SpecialCharTok{\}}\SpecialStringTok{ samples (}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(X\_test)}\OperatorTok{/}\BuiltInTok{len}\NormalTok{(X)}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.0f\}}\SpecialStringTok{\%)"}\NormalTok{)}
+
+\CommentTok{\# Fit a linear regression}
+\NormalTok{model }\OperatorTok{=}\NormalTok{ LinearRegression()}
+\NormalTok{model.fit(X\_train, y\_train)}
+
+\CommentTok{\# Evaluate on BOTH sets}
+\NormalTok{train\_r2 }\OperatorTok{=}\NormalTok{ model.score(X\_train, y\_train)}
+\NormalTok{test\_r2 }\OperatorTok{=}\NormalTok{ model.score(X\_test, y\_test)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Linear Regression:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Training R²: }\SpecialCharTok{\{}\NormalTok{train\_r2}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Test R²: }\SpecialCharTok{\{}\NormalTok{test\_r2}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{If Train R² \textgreater{}\textgreater{} Test R², the model is OVERFITTING!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Total samples: 2000
+Training set: 1600 samples (80%)
+Test set: 400 samples (20%)
+
+Linear Regression:
+  Training R²: 0.8662
+  Test R²: 0.8589
+
+If Train R² >> Test R², the model is OVERFITTING!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize predictions vs actual}
+\NormalTok{y\_pred\_train }\OperatorTok{=}\NormalTok{ model.predict(X\_train)}
+\NormalTok{y\_pred\_test }\OperatorTok{=}\NormalTok{ model.predict(X\_test)}
+
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Training set}
+\NormalTok{ax1 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{ax1.scatter(y\_train, y\_pred\_train, alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, s}\OperatorTok{=}\DecValTok{20}\NormalTok{)}
+\NormalTok{ax1.plot([y.}\BuiltInTok{min}\NormalTok{(), y.}\BuiltInTok{max}\NormalTok{()], [y.}\BuiltInTok{min}\NormalTok{(), y.}\BuiltInTok{max}\NormalTok{()], }\StringTok{\textquotesingle{}r{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{ax1.set\_xlabel(}\StringTok{\textquotesingle{}Actual Price\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_ylabel(}\StringTok{\textquotesingle{}Predicted Price\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax1.set\_title(}\SpecialStringTok{f\textquotesingle{}Training Set (R² = }\SpecialCharTok{\{}\NormalTok{train\_r2}\SpecialCharTok{:.3f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Test set}
+\NormalTok{ax2 }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\NormalTok{ax2.scatter(y\_test, y\_pred\_test, alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, s}\OperatorTok{=}\DecValTok{20}\NormalTok{)}
+\NormalTok{ax2.plot([y.}\BuiltInTok{min}\NormalTok{(), y.}\BuiltInTok{max}\NormalTok{()], [y.}\BuiltInTok{min}\NormalTok{(), y.}\BuiltInTok{max}\NormalTok{()], }\StringTok{\textquotesingle{}r{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{ax2.set\_xlabel(}\StringTok{\textquotesingle{}Actual Price\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_ylabel(}\StringTok{\textquotesingle{}Predicted Price\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax2.set\_title(}\SpecialStringTok{f\textquotesingle{}Test Set (R² = }\SpecialCharTok{\{}\NormalTok{test\_r2}\SpecialCharTok{:.3f\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch8_001.png}
+
+\begin{exbox}[Exercise 1: Train/Test Split]
+
+Use the \texttt{mpg} dataset.
+
+\textbf{1.1} Create features X with
+columns
+\texttt{[\allowbreak{}\textquotesingle{}horsepower\textquotesingle{},\allowbreak{} \textquotesingle{}weight\textquotesingle{},\allowbreak{} \textquotesingle{}acceleration\textquotesingle{}]}
+and target y = \texttt{mpg}.
+
+\textbf{1.2} Split the data 70/30
+(train/test) with
+\texttt{random\_\allowbreak{}state=\allowbreak{}42}.
+
+\textbf{1.3} Fit a
+\texttt{LinearRegression} and report
+Train R² and Test R².
+
+\textbf{1.4} Is the model overfitting?
+How can you tell?
+
+\end{exbox}
+
+\subsection{Cross-Validation: More
+Robust Evaluation}
+
+\textbf{Problem with single split}:
+Results depend on which samples end up
+in test set.
+
+\textbf{Solution}: K-Fold
+Cross-Validation
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Split data into K equal folds
+\item
+  Train on K-1 folds, test on remaining
+  fold
+\item
+  Repeat K times (each fold is test set
+  once)
+\item
+  Average the K scores
+\end{enumerate}
+
+\textbf{Benefits}:
+
+\begin{itemize}
+\tightlist
+\item
+  Uses all data for both training and
+  testing
+\item
+  Provides estimate of variance
+  (stability)
+\item
+  More reliable model comparison
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: K{-}Fold Cross{-}Validation}
+\ImportTok{from}\NormalTok{ sklearn.model\_selection }\ImportTok{import}\NormalTok{ cross\_val\_score}
+
+\CommentTok{\# Compare models using 5{-}fold CV}
+\NormalTok{models }\OperatorTok{=}\NormalTok{ \{}
+    \StringTok{\textquotesingle{}Linear Regression\textquotesingle{}}\NormalTok{: LinearRegression(),}
+    \StringTok{\textquotesingle{}Ridge (α=1.0)\textquotesingle{}}\NormalTok{: Ridge(alpha}\OperatorTok{=}\FloatTok{1.0}\NormalTok{),}
+    \StringTok{\textquotesingle{}Lasso (α=1.0)\textquotesingle{}}\NormalTok{: Lasso(alpha}\OperatorTok{=}\FloatTok{1.0}\NormalTok{),}
+    \StringTok{\textquotesingle{}Decision Tree (d=5)\textquotesingle{}}\NormalTok{: DecisionTreeRegressor(max\_depth}\OperatorTok{=}\DecValTok{5}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{),}
+    \StringTok{\textquotesingle{}Random Forest\textquotesingle{}}\NormalTok{: RandomForestRegressor(n\_estimators}\OperatorTok{=}\DecValTok{100}\NormalTok{, max\_depth}\OperatorTok{=}\DecValTok{5}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{)}
+\NormalTok{\}}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"5{-}Fold Cross{-}Validation Results:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{65}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Model\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Mean R²\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Std R²\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Stable?\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{65}\NormalTok{)}
+
+\NormalTok{cv\_results }\OperatorTok{=}\NormalTok{ \{\}}
+\ControlFlowTok{for}\NormalTok{ name, model }\KeywordTok{in}\NormalTok{ models.items():}
+\NormalTok{    scores }\OperatorTok{=}\NormalTok{ cross\_val\_score(model, X, y, cv}\OperatorTok{=}\DecValTok{5}\NormalTok{, scoring}\OperatorTok{=}\StringTok{\textquotesingle{}r2\textquotesingle{}}\NormalTok{)}
+\NormalTok{    cv\_results[name] }\OperatorTok{=}\NormalTok{ scores}
+\NormalTok{    stability }\OperatorTok{=} \StringTok{\textquotesingle{}Yes\textquotesingle{}} \ControlFlowTok{if}\NormalTok{ scores.std() }\OperatorTok{\textless{}} \FloatTok{0.05} \ControlFlowTok{else} \StringTok{\textquotesingle{}No\textquotesingle{}}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{name}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{scores}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{scores}\SpecialCharTok{.}\NormalTok{std()}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{stability}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Note: Lower std = more stable model across different data splits"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+5-Fold Cross-Validation Results:
+=================================================================
+Model                          Mean R²       Std R²      Stable?
+-----------------------------------------------------------------
+Linear Regression               0.8596       0.0216          Yes
+Ridge (α=1.0)                   0.8597       0.0212          Yes
+Lasso (α=1.0)                   0.8596       0.0215          Yes
+Decision Tree (d=5)             0.8657       0.0152          Yes
+Random Forest                   0.8824       0.0091          Yes
+
+Note: Lower std = more stable model across different data splits
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize CV results}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\NormalTok{positions }\OperatorTok{=} \BuiltInTok{range}\NormalTok{(}\BuiltInTok{len}\NormalTok{(cv\_results))}
+\NormalTok{ax.boxplot(cv\_results.values(), positions}\OperatorTok{=}\NormalTok{positions, widths}\OperatorTok{=}\FloatTok{0.6}\NormalTok{)}
+\NormalTok{ax.set\_xticks(positions)}
+\NormalTok{ax.set\_xticklabels(cv\_results.keys(), rotation}\OperatorTok{=}\DecValTok{45}\NormalTok{, ha}\OperatorTok{=}\StringTok{\textquotesingle{}right\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}R² Score\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}5{-}Fold Cross{-}Validation: Model Comparison\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axhline(}\FloatTok{0.85}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Threshold\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch8_002.png}
+
+\begin{exbox}[Exercise 2: Cross-Validation]
+
+Using the \texttt{mpg} dataset
+(features: horsepower, weight,
+acceleration; target: mpg):
+
+\textbf{2.1} Perform 10-fold
+cross-validation for
+\texttt{LinearRegression} and
+\texttt{Ridge(\allowbreak{}alpha=\allowbreak{}10)}.
+
+\textbf{2.2} Which model has higher mean
+R²? Which is more stable (lower std)?
+
+\textbf{2.3} Try different values of
+alpha for Ridge (0.1, 1, 10, 100) and
+find the best one.
+
+\end{exbox}
+
+\subsection{Overfitting: The Enemy of
+Generalization}
+
+\textbf{Overfitting}: Model memorizes
+training data instead of learning
+patterns.
+
+\begin{itemize}
+\tightlist
+\item
+  High training accuracy, low test
+  accuracy
+\item
+  Model is too complex for the data
+\end{itemize}
+
+\textbf{Underfitting}: Model is too
+simple to capture patterns.
+
+\begin{itemize}
+\tightlist
+\item
+  Low training AND test accuracy
+\item
+  Model needs more complexity
+\end{itemize}
+
+\textbf{Goal}: Find the sweet spot
+(bias-variance trade-off).
+
+\textbf{Example}: Polynomial regression
+with different degrees.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Overfitting with polynomial regression}
+\CommentTok{\# Generate some nonlinear data}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n\_samples }\OperatorTok{=} \DecValTok{30}
+\NormalTok{X\_poly }\OperatorTok{=}\NormalTok{ np.sort(np.random.uniform(}\DecValTok{0}\NormalTok{, }\DecValTok{10}\NormalTok{, n\_samples)).reshape(}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{)}
+\NormalTok{y\_poly }\OperatorTok{=}\NormalTok{ np.sin(X\_poly.ravel()) }\OperatorTok{*} \DecValTok{3} \OperatorTok{+}\NormalTok{ X\_poly.ravel() }\OperatorTok{*} \FloatTok{0.5} \OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, }\FloatTok{0.8}\NormalTok{, n\_samples)}
+
+\CommentTok{\# Split}
+\NormalTok{X\_train\_p, X\_test\_p, y\_train\_p, y\_test\_p }\OperatorTok{=}\NormalTok{ train\_test\_split(}
+\NormalTok{    X\_poly, y\_poly, test\_size}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}
+\NormalTok{)}
+
+\CommentTok{\# Try different polynomial degrees}
+\NormalTok{degrees }\OperatorTok{=}\NormalTok{ [}\DecValTok{1}\NormalTok{, }\DecValTok{3}\NormalTok{, }\DecValTok{5}\NormalTok{, }\DecValTok{10}\NormalTok{, }\DecValTok{15}\NormalTok{]}
+\NormalTok{X\_plot }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{10}\NormalTok{, }\DecValTok{200}\NormalTok{).reshape(}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{)}
+
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\BuiltInTok{len}\NormalTok{(degrees), figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{18}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Polynomial Regression: Train vs Test R²"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+
+\ControlFlowTok{for}\NormalTok{ idx, degree }\KeywordTok{in} \BuiltInTok{enumerate}\NormalTok{(degrees):}
+    \CommentTok{\# Create polynomial pipeline}
+\NormalTok{    model }\OperatorTok{=}\NormalTok{ Pipeline([}
+\NormalTok{        (}\StringTok{\textquotesingle{}poly\textquotesingle{}}\NormalTok{, PolynomialFeatures(degree)),}
+\NormalTok{        (}\StringTok{\textquotesingle{}linear\textquotesingle{}}\NormalTok{, LinearRegression())}
+\NormalTok{    ])}
+    
+\NormalTok{    model.fit(X\_train\_p, y\_train\_p)}
+    
+\NormalTok{    train\_r2 }\OperatorTok{=}\NormalTok{ model.score(X\_train\_p, y\_train\_p)}
+\NormalTok{    test\_r2 }\OperatorTok{=}\NormalTok{ model.score(X\_test\_p, y\_test\_p)}
+    
+\NormalTok{    status }\OperatorTok{=} \StringTok{\textquotesingle{}Underfit\textquotesingle{}} \ControlFlowTok{if}\NormalTok{ train\_r2 }\OperatorTok{\textless{}} \FloatTok{0.7} \ControlFlowTok{else}\NormalTok{ (}\StringTok{\textquotesingle{}Overfit!\textquotesingle{}} \ControlFlowTok{if}\NormalTok{ train\_r2 }\OperatorTok{{-}}\NormalTok{ test\_r2 }\OperatorTok{\textgreater{}} \FloatTok{0.2} \ControlFlowTok{else} \StringTok{\textquotesingle{}Good\textquotesingle{}}\NormalTok{)}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Degree }\SpecialCharTok{\{}\NormalTok{degree}\SpecialCharTok{:2d\}}\SpecialStringTok{: Train R²=}\SpecialCharTok{\{}\NormalTok{train\_r2}\SpecialCharTok{:.3f\}}\SpecialStringTok{, Test R²=}\SpecialCharTok{\{}\NormalTok{test\_r2}\SpecialCharTok{:.3f\}}\SpecialStringTok{ → }\SpecialCharTok{\{}\NormalTok{status}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+    
+    \CommentTok{\# Plot}
+\NormalTok{    ax }\OperatorTok{=}\NormalTok{ axes[idx]}
+\NormalTok{    ax.scatter(X\_train\_p, y\_train\_p, c}\OperatorTok{=}\StringTok{\textquotesingle{}blue\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Train\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.scatter(X\_test\_p, y\_test\_p, c}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Test\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.plot(X\_plot, model.predict(X\_plot), }\StringTok{\textquotesingle{}g{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{    ax.set\_title(}\SpecialStringTok{f\textquotesingle{}Degree }\SpecialCharTok{\{}\NormalTok{degree}\SpecialCharTok{\}}\CharTok{\textbackslash{}n}\SpecialStringTok{Train: }\SpecialCharTok{\{}\NormalTok{train\_r2}\SpecialCharTok{:.2f\}}\SpecialStringTok{, Test: }\SpecialCharTok{\{}\NormalTok{test\_r2}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.set\_ylim(}\OperatorTok{{-}}\DecValTok{5}\NormalTok{, }\DecValTok{15}\NormalTok{)}
+    \ControlFlowTok{if}\NormalTok{ idx }\OperatorTok{==} \DecValTok{0}\NormalTok{:}
+\NormalTok{        ax.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Polynomial Regression: Train vs Test R²
+==================================================
+Degree  1: Train R²=0.120, Test R²=0.208 → Underfit
+Degree  3: Train R²=0.329, Test R²=0.440 → Underfit
+Degree  5: Train R²=0.888, Test R²=0.944 → Good
+Degree 10: Train R²=0.939, Test R²=-7.773 → Overfit!
+Degree 15: Train R²=0.936, Test R²=-2238.097 → Overfit!
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch8_003.png}
+
+\begin{exbox}[Exercise 3: Overfitting Detection]
+
+\textbf{3.1} Using the diamond data (X =
+carat, y = price), fit Decision Trees
+with \texttt{max\_\allowbreak{}depth} =
+2, 5, 10, 20, None (unlimited).
+
+\textbf{3.2} For each, report Train R²
+and Test R².
+
+\textbf{3.3} At what depth does the
+model start overfitting?
+
+\textbf{3.4} Plot Train R² and Test R²
+vs max\_depth. What pattern do you see?
+
+\end{exbox}
+
+\subsection{Regularization: Preventing
+Overfitting}
+
+\textbf{Regularization} adds a penalty
+to prevent overly complex models.
+
+\textbf{Ridge (L2)}: Penalizes large
+coefficients → Minimize
+\(\sum(y - \hat{y})^2 + \alpha \sum \beta^2\)
+
+\textbf{Lasso (L1)}: Penalizes and can
+zero out coefficients → Minimize
+\(\sum(y - \hat{y})^2 + \alpha \sum |\beta|\)
+
+\textbf{α (alpha)}: Controls
+regularization strength
+
+\begin{itemize}
+\tightlist
+\item
+  α = 0: No regularization (standard
+  OLS)
+\item
+  α → ∞: All coefficients → 0
+\end{itemize}
+
+\textbf{Example}: Ridge vs Lasso on
+diamond prices.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Ridge vs Lasso regularization}
+\CommentTok{\# Use more features to see regularization effect}
+\NormalTok{diamonds\_reg }\OperatorTok{=}\NormalTok{ diamonds.sample(}\DecValTok{3000}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# One{-}hot encode categorical variables}
+\NormalTok{X\_reg }\OperatorTok{=}\NormalTok{ pd.get\_dummies(diamonds\_reg[[}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}cut\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}color\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}clarity\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}depth\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}table\textquotesingle{}}\NormalTok{]], }
+\NormalTok{                       drop\_first}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+\NormalTok{y\_reg }\OperatorTok{=}\NormalTok{ diamonds\_reg[}\StringTok{\textquotesingle{}price\textquotesingle{}}\NormalTok{].values}
+
+\CommentTok{\# Standardize features (important for regularization!)}
+\NormalTok{scaler }\OperatorTok{=}\NormalTok{ StandardScaler()}
+\NormalTok{X\_scaled }\OperatorTok{=}\NormalTok{ scaler.fit\_transform(X\_reg)}
+
+\NormalTok{X\_train\_r, X\_test\_r, y\_train\_r, y\_test\_r }\OperatorTok{=}\NormalTok{ train\_test\_split(}
+\NormalTok{    X\_scaled, y\_reg, test\_size}\OperatorTok{=}\FloatTok{0.2}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}
+\NormalTok{)}
+
+\CommentTok{\# Compare different alpha values}
+\NormalTok{alphas }\OperatorTok{=}\NormalTok{ [}\FloatTok{0.01}\NormalTok{, }\FloatTok{0.1}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{10}\NormalTok{, }\DecValTok{100}\NormalTok{, }\DecValTok{1000}\NormalTok{]}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Regularization Comparison:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{70}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Model\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Alpha\textquotesingle{}}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Train R²\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Test R²\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{70}\NormalTok{)}
+
+\CommentTok{\# OLS baseline}
+\NormalTok{ols }\OperatorTok{=}\NormalTok{ LinearRegression().fit(X\_train\_r, y\_train\_r)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}OLS\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}N/A\textquotesingle{}}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ols}\SpecialCharTok{.}\NormalTok{score(X\_train\_r, y\_train\_r)}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ols}\SpecialCharTok{.}\NormalTok{score(X\_test\_r, y\_test\_r)}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\ControlFlowTok{for}\NormalTok{ alpha }\KeywordTok{in}\NormalTok{ alphas:}
+\NormalTok{    ridge }\OperatorTok{=}\NormalTok{ Ridge(alpha}\OperatorTok{=}\NormalTok{alpha).fit(X\_train\_r, y\_train\_r)}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Ridge\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{alpha}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ridge}\SpecialCharTok{.}\NormalTok{score(X\_train\_r, y\_train\_r)}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ridge}\SpecialCharTok{.}\NormalTok{score(X\_test\_r, y\_test\_r)}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{()}
+\ControlFlowTok{for}\NormalTok{ alpha }\KeywordTok{in}\NormalTok{ alphas:}
+\NormalTok{    lasso }\OperatorTok{=}\NormalTok{ Lasso(alpha}\OperatorTok{=}\NormalTok{alpha, max\_iter}\OperatorTok{=}\DecValTok{10000}\NormalTok{).fit(X\_train\_r, y\_train\_r)}
+\NormalTok{    n\_nonzero }\OperatorTok{=}\NormalTok{ np.}\BuiltInTok{sum}\NormalTok{(lasso.coef\_ }\OperatorTok{!=} \DecValTok{0}\NormalTok{)}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Lasso\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{alpha}\SpecialCharTok{:\textgreater{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{lasso}\SpecialCharTok{.}\NormalTok{score(X\_train\_r, y\_train\_r)}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{lasso}\SpecialCharTok{.}\NormalTok{score(X\_test\_r, y\_test\_r)}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{  (nonzero: }\SpecialCharTok{\{}\NormalTok{n\_nonzero}\SpecialCharTok{\}}\SpecialStringTok{)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Regularization Comparison:
+======================================================================
+Model                     Alpha     Train R²      Test R²
+----------------------------------------------------------------------
+OLS                         N/A       0.9170       0.9253
+Ridge                      0.01       0.9170       0.9253
+Ridge                       0.1       0.9170       0.9253
+Ridge                         1       0.9170       0.9254
+Ridge                        10       0.9168       0.9257
+Ridge                       100       0.9122       0.9229
+Ridge                      1000       0.7993       0.8104
+
+Lasso                      0.01       0.9170       0.9253  (nonzero: 20)
+Lasso                       0.1       0.9170       0.9253  (nonzero: 20)
+Lasso                         1       0.9169       0.9256  (nonzero: 20)
+Lasso                        10       0.9160       0.9263  (nonzero: 17)
+Lasso                       100       0.9038       0.9165  (nonzero: 10)
+Lasso                      1000       0.7881       0.8021  (nonzero: 1)
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 4: Regularization]
+
+Using the \texttt{mpg} dataset with
+features
+\texttt{[\allowbreak{}\textquotesingle{}cylinders\textquotesingle{},\allowbreak{} \textquotesingle{}displacement\textquotesingle{},\allowbreak{} \textquotesingle{}horsepower\textquotesingle{},\allowbreak{} \textquotesingle{}weight\textquotesingle{},\allowbreak{} \textquotesingle{}acceleration\textquotesingle{},\allowbreak{} \textquotesingle{}model\_\allowbreak{}year\textquotesingle{}]}:
+
+\textbf{4.1} Standardize the features
+using \texttt{StandardScaler}.
+
+\textbf{4.2} Fit \texttt{Ridge} with
+alpha = 0.1, 1, 10, 100 and compare Test
+R².
+
+\textbf{4.3} Fit \texttt{Lasso} with the
+same alphas. Which alpha gives best Test
+R²?
+
+\textbf{4.4} For the best Lasso model,
+which features have non-zero
+coefficients?
+
+\end{exbox}
+
+\subsection{Hyperparameter Tuning with
+GridSearchCV}
+
+\textbf{Hyperparameters}: Model settings
+chosen before training (e.g., α in
+Ridge, max\_depth in trees).
+
+\textbf{GridSearchCV}: Systematically
+tries all combinations and uses CV to
+find the best.
+
+\textbf{Process}:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Define parameter grid
+\item
+  For each combination, perform K-fold
+  CV
+\item
+  Select parameters with best average
+  score
+\end{enumerate}
+
+\textbf{Warning}: Never use test set
+during hyperparameter tuning!
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: GridSearchCV for Ridge regression}
+\ImportTok{from}\NormalTok{ sklearn.model\_selection }\ImportTok{import}\NormalTok{ GridSearchCV}
+
+\CommentTok{\# Define parameter grid}
+\NormalTok{param\_grid }\OperatorTok{=}\NormalTok{ \{}\StringTok{\textquotesingle{}alpha\textquotesingle{}}\NormalTok{: [}\FloatTok{0.01}\NormalTok{, }\FloatTok{0.1}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{10}\NormalTok{, }\DecValTok{100}\NormalTok{, }\DecValTok{1000}\NormalTok{]\}}
+
+\CommentTok{\# Create GridSearchCV object}
+\NormalTok{grid\_search }\OperatorTok{=}\NormalTok{ GridSearchCV(}
+\NormalTok{    estimator}\OperatorTok{=}\NormalTok{Ridge(),}
+\NormalTok{    param\_grid}\OperatorTok{=}\NormalTok{param\_grid,}
+\NormalTok{    cv}\OperatorTok{=}\DecValTok{5}\NormalTok{,}
+\NormalTok{    scoring}\OperatorTok{=}\StringTok{\textquotesingle{}r2\textquotesingle{}}\NormalTok{,}
+\NormalTok{    return\_train\_score}\OperatorTok{=}\VariableTok{True}
+\NormalTok{)}
+
+\CommentTok{\# Fit (this does all the CV internally)}
+\NormalTok{grid\_search.fit(X\_train\_r, y\_train\_r)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"GridSearchCV Results for Ridge:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Best alpha: }\SpecialCharTok{\{}\NormalTok{grid\_search}\SpecialCharTok{.}\NormalTok{best\_params\_[}\StringTok{\textquotesingle{}alpha\textquotesingle{}}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Best CV R²: }\SpecialCharTok{\{}\NormalTok{grid\_search}\SpecialCharTok{.}\NormalTok{best\_score\_}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Evaluate best model on test set}
+\NormalTok{best\_model }\OperatorTok{=}\NormalTok{ grid\_search.best\_estimator\_}
+\NormalTok{test\_r2 }\OperatorTok{=}\NormalTok{ best\_model.score(X\_test\_r, y\_test\_r)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Test R² (with best model): }\SpecialCharTok{\{}\NormalTok{test\_r2}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Show all results}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{All Results:"}\NormalTok{)}
+\NormalTok{results\_df }\OperatorTok{=}\NormalTok{ pd.DataFrame(grid\_search.cv\_results\_)}
+\BuiltInTok{print}\NormalTok{(results\_df[[}\StringTok{\textquotesingle{}param\_alpha\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}mean\_test\_score\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}std\_test\_score\textquotesingle{}}\NormalTok{]].to\_string(index}\OperatorTok{=}\VariableTok{False}\NormalTok{))}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+GridSearchCV Results for Ridge:
+============================================================
+Best alpha: 1
+Best CV R²: 0.9141
+Test R² (with best model): 0.9254
+
+All Results:
+ param_alpha  mean_test_score  std_test_score
+        0.01         0.914084        0.009717
+        0.10         0.914084        0.009714
+        1.00         0.914091        0.009681
+       10.00         0.913994        0.009421
+      100.00         0.907938        0.009152
+     1000.00         0.763736        0.021604
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: GridSearchCV for Random Forest}
+\NormalTok{param\_grid\_rf }\OperatorTok{=}\NormalTok{ \{}
+    \StringTok{\textquotesingle{}n\_estimators\textquotesingle{}}\NormalTok{: [}\DecValTok{50}\NormalTok{, }\DecValTok{100}\NormalTok{, }\DecValTok{200}\NormalTok{],}
+    \StringTok{\textquotesingle{}max\_depth\textquotesingle{}}\NormalTok{: [}\DecValTok{3}\NormalTok{, }\DecValTok{5}\NormalTok{, }\DecValTok{10}\NormalTok{, }\VariableTok{None}\NormalTok{],}
+    \StringTok{\textquotesingle{}min\_samples\_split\textquotesingle{}}\NormalTok{: [}\DecValTok{2}\NormalTok{, }\DecValTok{5}\NormalTok{, }\DecValTok{10}\NormalTok{]}
+\NormalTok{\}}
+
+\CommentTok{\# Use smaller subset for speed}
+\NormalTok{X\_small }\OperatorTok{=}\NormalTok{ X\_scaled[:}\DecValTok{500}\NormalTok{]}
+\NormalTok{y\_small }\OperatorTok{=}\NormalTok{ y\_reg[:}\DecValTok{500}\NormalTok{]}
+
+\NormalTok{grid\_rf }\OperatorTok{=}\NormalTok{ GridSearchCV(}
+\NormalTok{    estimator}\OperatorTok{=}\NormalTok{RandomForestRegressor(random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{),}
+\NormalTok{    param\_grid}\OperatorTok{=}\NormalTok{param\_grid\_rf,}
+\NormalTok{    cv}\OperatorTok{=}\DecValTok{3}\NormalTok{,}
+\NormalTok{    scoring}\OperatorTok{=}\StringTok{\textquotesingle{}r2\textquotesingle{}}\NormalTok{,}
+\NormalTok{    n\_jobs}\OperatorTok{={-}}\DecValTok{1}  \CommentTok{\# Use all CPU cores}
+\NormalTok{)}
+
+\NormalTok{grid\_rf.fit(X\_small, y\_small)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"GridSearchCV Results for Random Forest:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Best parameters: }\SpecialCharTok{\{}\NormalTok{grid\_rf}\SpecialCharTok{.}\NormalTok{best\_params\_}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Best CV R²: }\SpecialCharTok{\{}\NormalTok{grid\_rf}\SpecialCharTok{.}\NormalTok{best\_score\_}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+GridSearchCV Results for Random Forest:
+============================================================
+Best parameters: {'max_depth': None, 'min_samples_split': 2, 'n_estimators': 100}
+Best CV R²: 0.9211
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 5: Hyperparameter Tuning]
+
+\textbf{5.1} Use GridSearchCV to tune a
+\texttt{DecisionTreeRegressor} on the
+diamond data:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{max\_\allowbreak{}depth}:
+  {[}2, 5, 10, 15, 20{]}
+\item
+  \texttt{min\_\allowbreak{}samples\_\allowbreak{}split}:
+  {[}2, 5, 10, 20{]}
+\end{itemize}
+
+\textbf{5.2} Report the best parameters
+and best CV score.
+
+\textbf{5.3} Evaluate the best model on
+the test set. Does it generalize well?
+
+\end{exbox}
+
+\subsection{Classification: Predicting
+Categories}
+
+\textbf{Classification} predicts
+discrete categories instead of
+continuous values.
+
+\textbf{Binary Classification}: Two
+classes (spam/not spam, yes/no)
+\textbf{Multi-class}: Multiple classes
+(A/B/C, low/medium/high)
+
+\textbf{Common Models}:
+
+\begin{itemize}
+\tightlist
+\item
+  Logistic Regression (linear decision
+  boundary)
+\item
+  Decision Trees (interpretable rules)
+\item
+  Random Forests (ensemble, robust)
+\end{itemize}
+
+\textbf{Metrics}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Accuracy}: \% correct
+  predictions
+\item
+  \textbf{Precision}: \% of positive
+  predictions that are correct
+\item
+  \textbf{Recall}: \% of actual
+  positives correctly identified
+\item
+  \textbf{F1 Score}: Harmonic mean of
+  precision and recall
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Classification {-} Predict if a tip is "generous" (\textgreater{}18\%)}
+\NormalTok{tips\_ml }\OperatorTok{=}\NormalTok{ tips.copy()}
+\NormalTok{tips\_ml[}\StringTok{\textquotesingle{}generous\textquotesingle{}}\NormalTok{] }\OperatorTok{=}\NormalTok{ (tips\_ml[}\StringTok{\textquotesingle{}tip\textquotesingle{}}\NormalTok{] }\OperatorTok{/}\NormalTok{ tips\_ml[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{] }\OperatorTok{\textgreater{}} \FloatTok{0.18}\NormalTok{).astype(}\BuiltInTok{int}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Class distribution:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(tips\_ml[}\StringTok{\textquotesingle{}generous\textquotesingle{}}\NormalTok{].value\_counts())}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialCharTok{\{}\NormalTok{tips\_ml[}\StringTok{\textquotesingle{}generous\textquotesingle{}}\NormalTok{]}\SpecialCharTok{.}\NormalTok{mean()}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.1f\}}\SpecialStringTok{\% generous tips"}\NormalTok{)}
+
+\CommentTok{\# Prepare features}
+\NormalTok{X\_class }\OperatorTok{=}\NormalTok{ tips\_ml[[}\StringTok{\textquotesingle{}total\_bill\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}size\textquotesingle{}}\NormalTok{]].values}
+\NormalTok{y\_class }\OperatorTok{=}\NormalTok{ tips\_ml[}\StringTok{\textquotesingle{}generous\textquotesingle{}}\NormalTok{].values}
+
+\NormalTok{X\_train\_c, X\_test\_c, y\_train\_c, y\_test\_c }\OperatorTok{=}\NormalTok{ train\_test\_split(}
+\NormalTok{    X\_class, y\_class, test\_size}\OperatorTok{=}\FloatTok{0.2}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{, stratify}\OperatorTok{=}\NormalTok{y\_class}
+\NormalTok{)}
+
+\CommentTok{\# Fit classifiers}
+\NormalTok{classifiers }\OperatorTok{=}\NormalTok{ \{}
+    \StringTok{\textquotesingle{}Logistic Regression\textquotesingle{}}\NormalTok{: LogisticRegression(),}
+    \StringTok{\textquotesingle{}Decision Tree\textquotesingle{}}\NormalTok{: DecisionTreeClassifier(max\_depth}\OperatorTok{=}\DecValTok{3}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{),}
+    \StringTok{\textquotesingle{}Random Forest\textquotesingle{}}\NormalTok{: RandomForestClassifier(n\_estimators}\OperatorTok{=}\DecValTok{100}\NormalTok{, max\_depth}\OperatorTok{=}\DecValTok{3}\NormalTok{, random\_state}\OperatorTok{=}\DecValTok{42}\NormalTok{)}
+\NormalTok{\}}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Classification Results:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Model\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Train Acc\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Test Acc\textquotesingle{}}\SpecialCharTok{:\textgreater{}12\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+
+\ControlFlowTok{for}\NormalTok{ name, clf }\KeywordTok{in}\NormalTok{ classifiers.items():}
+\NormalTok{    clf.fit(X\_train\_c, y\_train\_c)}
+\NormalTok{    train\_acc }\OperatorTok{=}\NormalTok{ clf.score(X\_train\_c, y\_train\_c)}
+\NormalTok{    test\_acc }\OperatorTok{=}\NormalTok{ clf.score(X\_test\_c, y\_test\_c)}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{name}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{train\_acc}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{test\_acc}\SpecialCharTok{:\textgreater{}12.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Class distribution:
+generous
+0    166
+1     78
+Name: count, dtype: int64
+
+32.0% generous tips
+
+Classification Results:
+============================================================
+Model                        Train Acc     Test Acc
+--------------------------------------------------
+Logistic Regression             0.6821       0.6735
+Decision Tree                   0.7179       0.6735
+Random Forest                   0.7231       0.6122
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Detailed evaluation: Confusion Matrix and Classification Report}
+\NormalTok{best\_clf }\OperatorTok{=}\NormalTok{ classifiers[}\StringTok{\textquotesingle{}Random Forest\textquotesingle{}}\NormalTok{]}
+\NormalTok{y\_pred\_c }\OperatorTok{=}\NormalTok{ best\_clf.predict(X\_test\_c)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Classification Report (Random Forest):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(classification\_report(y\_test\_c, y\_pred\_c, target\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}Not Generous\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Generous\textquotesingle{}}\NormalTok{]))}
+
+\CommentTok{\# Confusion Matrix}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{6}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+\NormalTok{cm }\OperatorTok{=}\NormalTok{ confusion\_matrix(y\_test\_c, y\_pred\_c)}
+\NormalTok{disp }\OperatorTok{=}\NormalTok{ ConfusionMatrixDisplay(confusion\_matrix}\OperatorTok{=}\NormalTok{cm, display\_labels}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}Not Generous\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Generous\textquotesingle{}}\NormalTok{])}
+\NormalTok{disp.plot(ax}\OperatorTok{=}\NormalTok{ax, cmap}\OperatorTok{=}\StringTok{\textquotesingle{}Blues\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Confusion Matrix\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Interpretation:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  True Negatives: }\SpecialCharTok{\{}\NormalTok{cm[}\DecValTok{0}\NormalTok{,}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ (correctly predicted not generous)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  False Positives: }\SpecialCharTok{\{}\NormalTok{cm[}\DecValTok{0}\NormalTok{,}\DecValTok{1}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ (predicted generous, but wasn\textquotesingle{}t)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  False Negatives: }\SpecialCharTok{\{}\NormalTok{cm[}\DecValTok{1}\NormalTok{,}\DecValTok{0}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ (predicted not generous, but was)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  True Positives: }\SpecialCharTok{\{}\NormalTok{cm[}\DecValTok{1}\NormalTok{,}\DecValTok{1}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{ (correctly predicted generous)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Classification Report (Random Forest):
+==================================================
+              precision    recall  f1-score   support
+
+Not Generous       0.66      0.88      0.75        33
+    Generous       0.20      0.06      0.10        16
+
+    accuracy                           0.61        49
+   macro avg       0.43      0.47      0.42        49
+weighted avg       0.51      0.61      0.54        49
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch8_004.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Interpretation:
+  True Negatives: 29 (correctly predicted not generous)
+  False Positives: 4 (predicted generous, but wasn't)
+  False Negatives: 15 (predicted not generous, but was)
+  True Positives: 1 (correctly predicted generous)
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 6: Classification]
+
+Using the \texttt{mpg} dataset, create a
+binary classification problem:
+
+\begin{itemize}
+\tightlist
+\item
+  Target:
+  \texttt{efficient =\allowbreak{} 1 if mpg > median(\allowbreak{}mpg) else 0}
+\item
+  Features:
+  \texttt{[\allowbreak{}\textquotesingle{}cylinders\textquotesingle{},\allowbreak{} \textquotesingle{}displacement\textquotesingle{},\allowbreak{} \textquotesingle{}horsepower\textquotesingle{},\allowbreak{} \textquotesingle{}weight\textquotesingle{}]}
+\end{itemize}
+
+\textbf{6.1} Fit a
+\texttt{LogisticRegression} and
+\texttt{RandomForestClassifier}.
+
+\textbf{6.2} Report accuracy on train
+and test sets.
+
+\textbf{6.3} Print the classification
+report for the better model.
+
+\textbf{6.4} Plot the confusion matrix.
+Which class is harder to predict?
+
+\end{exbox}
+
+\subsection{Pipelines: Reproducible
+Workflows}
+
+\textbf{Pipeline} chains preprocessing
+and modeling steps together.
+
+\textbf{Benefits}:
+
+\begin{itemize}
+\tightlist
+\item
+  Prevents data leakage (scaling fit
+  only on training data)
+\item
+  Clean, reproducible code
+\item
+  Works seamlessly with cross-validation
+\end{itemize}
+
+\textbf{Example}: Scaling + Polynomial
+Features + Ridge Regression
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Pipeline}
+\ImportTok{from}\NormalTok{ sklearn.pipeline }\ImportTok{import}\NormalTok{ Pipeline}
+
+\CommentTok{\# Create a pipeline}
+\NormalTok{pipe }\OperatorTok{=}\NormalTok{ Pipeline([}
+\NormalTok{    (}\StringTok{\textquotesingle{}scaler\textquotesingle{}}\NormalTok{, StandardScaler()),}
+\NormalTok{    (}\StringTok{\textquotesingle{}poly\textquotesingle{}}\NormalTok{, PolynomialFeatures(degree}\OperatorTok{=}\DecValTok{2}\NormalTok{, include\_bias}\OperatorTok{=}\VariableTok{False}\NormalTok{)),}
+\NormalTok{    (}\StringTok{\textquotesingle{}ridge\textquotesingle{}}\NormalTok{, Ridge(alpha}\OperatorTok{=}\FloatTok{1.0}\NormalTok{))}
+\NormalTok{])}
+
+\CommentTok{\# Use with cross{-}validation}
+\NormalTok{X\_pipe }\OperatorTok{=}\NormalTok{ diamonds\_ml[[}\StringTok{\textquotesingle{}carat\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}depth\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}table\textquotesingle{}}\NormalTok{]].values}
+\NormalTok{y\_pipe }\OperatorTok{=}\NormalTok{ diamonds\_ml[}\StringTok{\textquotesingle{}price\textquotesingle{}}\NormalTok{].values}
+
+\NormalTok{cv\_scores }\OperatorTok{=}\NormalTok{ cross\_val\_score(pipe, X\_pipe, y\_pipe, cv}\OperatorTok{=}\DecValTok{5}\NormalTok{, scoring}\OperatorTok{=}\StringTok{\textquotesingle{}r2\textquotesingle{}}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Pipeline: Scaler → Polynomial(2) → Ridge"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"5{-}Fold CV R²: }\SpecialCharTok{\{}\NormalTok{cv\_scores}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.4f\}}\SpecialStringTok{ (±}\SpecialCharTok{\{}\NormalTok{cv\_scores}\SpecialCharTok{.}\NormalTok{std()}\SpecialCharTok{:.4f\}}\SpecialStringTok{)"}\NormalTok{)}
+
+\CommentTok{\# GridSearchCV with Pipeline}
+\NormalTok{param\_grid\_pipe }\OperatorTok{=}\NormalTok{ \{}
+    \StringTok{\textquotesingle{}poly\_\_degree\textquotesingle{}}\NormalTok{: [}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, }\DecValTok{3}\NormalTok{],}
+    \StringTok{\textquotesingle{}ridge\_\_alpha\textquotesingle{}}\NormalTok{: [}\FloatTok{0.1}\NormalTok{, }\FloatTok{1.0}\NormalTok{, }\FloatTok{10.0}\NormalTok{]}
+\NormalTok{\}}
+
+\NormalTok{grid\_pipe }\OperatorTok{=}\NormalTok{ GridSearchCV(pipe, param\_grid\_pipe, cv}\OperatorTok{=}\DecValTok{5}\NormalTok{, scoring}\OperatorTok{=}\StringTok{\textquotesingle{}r2\textquotesingle{}}\NormalTok{)}
+\NormalTok{grid\_pipe.fit(X\_pipe, y\_pipe)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Best parameters: }\SpecialCharTok{\{}\NormalTok{grid\_pipe}\SpecialCharTok{.}\NormalTok{best\_params\_}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Best CV R²: }\SpecialCharTok{\{}\NormalTok{grid\_pipe}\SpecialCharTok{.}\NormalTok{best\_score\_}\SpecialCharTok{:.4f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Pipeline: Scaler → Polynomial(2) → Ridge
+==================================================
+5-Fold CV R²: 0.8524 (±0.0442)
+
+Best parameters: {'poly__degree': 1, 'ridge__alpha': 10.0}
+Best CV R²: 0.8597
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 7: Pipelines]
+
+\textbf{7.1} Create a pipeline with:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{StandardScaler}
+\item
+  \texttt{Lasso} regression
+\end{itemize}
+
+\textbf{7.2} Use GridSearchCV to tune
+\texttt{lasso\_\allowbreak{}\_\allowbreak{}alpha}
+over {[}0.01, 0.1, 1, 10, 100{]}.
+
+\textbf{7.3} Report the best alpha and
+best CV score.
+
+\textbf{7.4} How many features have
+non-zero coefficients in the best model?
+
+\end{exbox}
+
+\subsection{Model Comparison Summary}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2442}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1173}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1078}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1237}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.3869}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Interpretability
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Handles Nonlinearity
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Prone to Overfit
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Best For
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linear Regression & High & No & Low &
+Linear relationships, inference \\
+Ridge/Lasso & High & No & Low & Many
+features, regularization \\
+Decision Tree & Medium & Yes & High &
+Interpretable rules \\
+Random Forest & Low & Yes & Medium &
+General prediction \\
+Gradient Boosting & Low & Yes & Medium &
+Maximum accuracy \\
+\end{longtable}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{print}\NormalTok{(}\StringTok{"KEY TAKEAWAYS"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{70}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"1. TRAIN/TEST SPLIT:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Always evaluate on data the model hasn\textquotesingle{}t seen"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • If Train \textgreater{}\textgreater{} Test performance, you\textquotesingle{}re overfitting"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"2. CROSS{-}VALIDATION:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • More robust than single train/test split"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use cv=5 or cv=10 for reliable estimates"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"3. REGULARIZATION:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Ridge: shrinks coefficients, never zeros them"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Lasso: can zero out coefficients (feature selection)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Always scale features before regularization!"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"4. HYPERPARAMETER TUNING:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use GridSearchCV to find best parameters"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Never use test set during tuning"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"5. PIPELINES:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Chain preprocessing + modeling"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Prevents data leakage"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Cleaner, more reproducible code"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"6. CLASSIFICATION METRICS:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Accuracy alone can be misleading (imbalanced data)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Use precision, recall, F1 for full picture"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Confusion matrix shows specific error types"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+KEY TAKEAWAYS
+======================================================================
+
+1. TRAIN/TEST SPLIT:
+   • Always evaluate on data the model hasn't seen
+   • If Train >> Test performance, you're overfitting
+
+2. CROSS-VALIDATION:
+   • More robust than single train/test split
+   • Use cv=5 or cv=10 for reliable estimates
+
+3. REGULARIZATION:
+   • Ridge: shrinks coefficients, never zeros them
+   • Lasso: can zero out coefficients (feature selection)
+   • Always scale features before regularization!
+
+4. HYPERPARAMETER TUNING:
+   • Use GridSearchCV to find best parameters
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\section{Bayesian Statistics with PyMC}
+
+This notebook introduces Bayesian
+inference using PyMC:
+
+\textbf{Core Concepts}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Prior}: Our beliefs before
+  seeing data
+\item
+  \textbf{Likelihood}: How probable is
+  the data given parameters
+\item
+  \textbf{Posterior}: Updated beliefs
+  after seeing data
+\item
+  \textbf{Bayes\textquotesingle{}
+  Theorem}:
+  \(P(\theta|D) \propto P(D|\theta) \cdot P(\theta)\)
+\end{itemize}
+
+\textbf{Topics Covered}:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Estimating a proportion
+  (Beta-Binomial)
+\item
+  Estimating a mean (Normal model)
+\item
+  Bayesian Linear Regression
+\item
+  Model comparison
+\item
+  Prior sensitivity analysis
+\end{enumerate}
+
+\textbf{Why Bayesian?}
+
+\begin{itemize}
+\tightlist
+\item
+  Quantify uncertainty in parameters
+  (not just point estimates)
+\item
+  Incorporate prior knowledge
+\item
+  Natural interpretation of probability
+\item
+  Works well with small samples
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ pandas }\ImportTok{as}\NormalTok{ pd}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+\ImportTok{import}\NormalTok{ seaborn }\ImportTok{as}\NormalTok{ sns}
+\ImportTok{import}\NormalTok{ pymc }\ImportTok{as}\NormalTok{ pm}
+\ImportTok{import}\NormalTok{ arviz }\ImportTok{as}\NormalTok{ az}
+\ImportTok{from}\NormalTok{ scipy }\ImportTok{import}\NormalTok{ stats}
+
+\CommentTok{\# Settings}
+\NormalTok{plt.style.use(}\StringTok{\textquotesingle{}seaborn{-}v0\_8{-}whitegrid\textquotesingle{}}\NormalTok{)}
+\NormalTok{az.style.use(}\StringTok{\textquotesingle{}arviz{-}darkgrid\textquotesingle{}}\NormalTok{)}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"PyMC version: }\SpecialCharTok{\{}\NormalTok{pm}\SpecialCharTok{.}\NormalTok{\_\_version\_\_}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"ArviZ version: }\SpecialCharTok{\{}\NormalTok{az}\SpecialCharTok{.}\NormalTok{\_\_version\_\_}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+PyMC version: 5.27.1
+ArviZ version: 0.23.4
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{The Bayesian Framework}
+
+\textbf{Frequentist}: Parameters are
+fixed, data varies. Probability =
+long-run frequency.
+
+\textbf{Bayesian}: Parameters have
+distributions. Probability = degree of
+belief.
+
+\textbf{Bayes\textquotesingle{}
+Theorem}:
+\[P(\theta | D) = \frac{P(D | \theta) \cdot P(\theta)}{P(D)}\]
+
+\begin{itemize}
+\tightlist
+\item
+  \(P(\theta)\): \textbf{Prior} - What
+  we believe before data
+\item
+  \(P(D|\theta)\): \textbf{Likelihood} -
+  Probability of data given parameters
+\item
+  \(P(\theta|D)\): \textbf{Posterior} -
+  Updated belief after data
+\item
+  \(P(D)\): \textbf{Evidence} -
+  Normalizing constant
+\end{itemize}
+
+\textbf{In practice}: Posterior ∝
+Likelihood × Prior
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Visualizing Bayes\textquotesingle{} theorem for coin flipping}
+\CommentTok{\# Prior: We think the coin is fair (peak at 0.5)}
+\CommentTok{\# Data: We observe 7 heads in 10 flips}
+
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{3}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+\NormalTok{theta }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{200}\NormalTok{)}
+
+\CommentTok{\# Prior: Beta(5, 5) {-} centered at 0.5}
+\NormalTok{prior }\OperatorTok{=}\NormalTok{ stats.beta(}\DecValTok{5}\NormalTok{, }\DecValTok{5}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].plot(theta, prior.pdf(theta), }\StringTok{\textquotesingle{}b{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].fill\_between(theta, prior.pdf(theta), alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].set\_title(}\StringTok{\textquotesingle{}Prior: Beta(5, 5)}\CharTok{\textbackslash{}n}\StringTok{"I think the coin is fair"\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].set\_xlabel(}\StringTok{\textquotesingle{}θ (probability of heads)\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{0}\NormalTok{].set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Likelihood: Binomial(10, θ) with 7 successes}
+\NormalTok{likelihood }\OperatorTok{=}\NormalTok{ stats.binom(}\DecValTok{10}\NormalTok{, theta).pmf(}\DecValTok{7}\NormalTok{)}
+\NormalTok{likelihood\_normalized }\OperatorTok{=}\NormalTok{ likelihood }\OperatorTok{/}\NormalTok{ likelihood.}\BuiltInTok{max}\NormalTok{()  }\CommentTok{\# Normalize for visualization}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].plot(theta, likelihood\_normalized, }\StringTok{\textquotesingle{}g{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].fill\_between(theta, likelihood\_normalized, alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].set\_title(}\StringTok{\textquotesingle{}Likelihood: P(7 heads | θ)}\CharTok{\textbackslash{}n}\StringTok{"Data evidence"\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].set\_xlabel(}\StringTok{\textquotesingle{}θ (probability of heads)\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Posterior: Beta(5+7, 5+3) = Beta(12, 8)}
+\NormalTok{posterior }\OperatorTok{=}\NormalTok{ stats.beta(}\DecValTok{12}\NormalTok{, }\DecValTok{8}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].plot(theta, posterior.pdf(theta), }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].fill\_between(theta, posterior.pdf(theta), alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].axvline(}\DecValTok{7}\OperatorTok{/}\DecValTok{10}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}gray\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}MLE = 0.7\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].axvline(posterior.mean(), color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Posterior mean = }\SpecialCharTok{\{}\NormalTok{posterior}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].set\_title(}\StringTok{\textquotesingle{}Posterior: Beta(12, 8)}\CharTok{\textbackslash{}n}\StringTok{"Updated belief"\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].set\_xlabel(}\StringTok{\textquotesingle{}θ (probability of heads)\textquotesingle{}}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{2}\NormalTok{].legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Key Insight:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  MLE (just data): }\SpecialCharTok{\{}\DecValTok{7}\OperatorTok{/}\DecValTok{10}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Posterior mean (prior + data): }\SpecialCharTok{\{}\NormalTok{posterior}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"  → Prior \textquotesingle{}pulls\textquotesingle{} the estimate toward 0.5"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch8_005.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Key Insight:
+  MLE (just data): 0.70
+  Posterior mean (prior + data): 0.60
+  → Prior 'pulls' the estimate toward 0.5
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{First PyMC Model: Estimating
+a Proportion}
+
+\textbf{Problem}: A clinical trial tests
+a new treatment. Of 50 patients, 35
+respond positively. What is the true
+response rate?
+
+\textbf{Model}:
+
+\begin{itemize}
+\tightlist
+\item
+  Prior:
+  \(\theta \sim \text{Beta}(1, 1)\)
+  (uniform, no prior knowledge)
+\item
+  Likelihood:
+  \(y \sim \text{Binomial}(n, \theta)\)
+\end{itemize}
+
+\textbf{PyMC workflow}:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Define model with
+  \texttt{pm.\allowbreak{}Model(\allowbreak{})}
+\item
+  Specify priors and likelihood
+\item
+  Sample from posterior with MCMC
+\item
+  Analyze results
+\end{enumerate}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Estimating treatment response rate}
+\CommentTok{\# Data}
+\NormalTok{n\_patients }\OperatorTok{=} \DecValTok{50}
+\NormalTok{n\_responders }\OperatorTok{=} \DecValTok{35}
+
+\CommentTok{\# Build PyMC model}
+\ControlFlowTok{with}\NormalTok{ pm.Model() }\ImportTok{as}\NormalTok{ response\_model:}
+    \CommentTok{\# Prior: Uniform (no prior knowledge)}
+\NormalTok{    theta }\OperatorTok{=}\NormalTok{ pm.Beta(}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\DecValTok{1}\NormalTok{, beta}\OperatorTok{=}\DecValTok{1}\NormalTok{)}
+    
+    \CommentTok{\# Likelihood: Binomial}
+\NormalTok{    y }\OperatorTok{=}\NormalTok{ pm.Binomial(}\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{, n}\OperatorTok{=}\NormalTok{n\_patients, p}\OperatorTok{=}\NormalTok{theta, observed}\OperatorTok{=}\NormalTok{n\_responders)}
+    
+    \CommentTok{\# Sample from posterior}
+\NormalTok{    trace }\OperatorTok{=}\NormalTok{ pm.sample(}\DecValTok{2000}\NormalTok{, tune}\OperatorTok{=}\DecValTok{1000}\NormalTok{, cores}\OperatorTok{=}\DecValTok{2}\NormalTok{, random\_seed}\OperatorTok{=}\DecValTok{42}\NormalTok{, }
+\NormalTok{                      return\_inferencedata}\OperatorTok{=}\VariableTok{True}\NormalTok{, progressbar}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Sampling complete!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Output()
+
+
+Sampling complete!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Analyze results}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Posterior Summary:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\NormalTok{summary }\OperatorTok{=}\NormalTok{ az.summary(trace, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{], hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(summary)}
+
+\CommentTok{\# Visualize posterior}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{8}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+
+\CommentTok{\# Posterior distribution}
+\NormalTok{az.plot\_posterior(trace, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{], ax}\OperatorTok{=}\NormalTok{ax, }
+\NormalTok{                  point\_estimate}\OperatorTok{=}\StringTok{\textquotesingle{}mean\textquotesingle{}}\NormalTok{, hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{)}
+\NormalTok{ax.axvline(n\_responders}\OperatorTok{/}\NormalTok{n\_patients, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, }
+\NormalTok{           label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}MLE = }\SpecialCharTok{\{}\NormalTok{n\_responders}\OperatorTok{/}\NormalTok{n\_patients}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Posterior Distribution of θ\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\CommentTok{\# Trace plot (check convergence)}
+\NormalTok{az.plot\_trace(trace, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{])}
+\NormalTok{plt.suptitle(}\StringTok{\textquotesingle{}Trace Plot: Check for Convergence\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\FloatTok{1.02}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Posterior Summary:
+============================================================
+        mean     sd  hdi_2.5%  hdi_97.5%  mcse_mean  mcse_sd  ess_bulk  \
+theta  0.692  0.063     0.574      0.817      0.002    0.001    1647.0   
+
+       ess_tail  r_hat  
+theta    2274.0    1.0  
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch8_006.png}
+
+\centeredimage{figures/ch8_007.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Probability statements (the power of Bayesian!)}
+\NormalTok{posterior\_samples }\OperatorTok{=}\NormalTok{ trace.posterior[}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{].values.flatten()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Probability Statements:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"P(θ \textgreater{} 0.5) = }\SpecialCharTok{\{}\NormalTok{(posterior\_samples }\OperatorTok{\textgreater{}} \FloatTok{0.5}\NormalTok{)}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  → }\SpecialCharTok{\{}\NormalTok{(posterior\_samples }\OperatorTok{\textgreater{}} \FloatTok{0.5}\NormalTok{)}\SpecialCharTok{.}\NormalTok{mean()}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.1f\}}\SpecialStringTok{\% probability treatment is better than chance"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"P(θ \textgreater{} 0.6) = }\SpecialCharTok{\{}\NormalTok{(posterior\_samples }\OperatorTok{\textgreater{}} \FloatTok{0.6}\NormalTok{)}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"P(0.6 \textless{} θ \textless{} 0.8) = }\SpecialCharTok{\{}\NormalTok{((posterior\_samples }\OperatorTok{\textgreater{}} \FloatTok{0.6}\NormalTok{) }\OperatorTok{\&}\NormalTok{ (posterior\_samples }\OperatorTok{\textless{}} \FloatTok{0.8}\NormalTok{))}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"95\% Credible Interval:"}\NormalTok{)}
+\NormalTok{hdi }\OperatorTok{=}\NormalTok{ az.hdi(trace, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{], hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  [}\SpecialCharTok{\{}\NormalTok{hdi[}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{]}\SpecialCharTok{.}\NormalTok{values[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{hdi[}\StringTok{\textquotesingle{}theta\textquotesingle{}}\NormalTok{]}\SpecialCharTok{.}\NormalTok{values[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{]"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"  → We are 95}\SpecialCharTok{\% c}\StringTok{ertain the true response rate is in this interval"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Probability Statements:
+============================================================
+P(θ > 0.5) = 0.997
+  → 99.7% probability treatment is better than chance
+
+P(θ > 0.6) = 0.921
+P(0.6 < θ < 0.8) = 0.884
+
+95% Credible Interval:
+  [0.574, 0.817]
+  → We are 95% certain the true response rate is in this interval
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 1: Estimating a Proportion]
+
+A survey asks 200 people if they support
+a policy. 124 say yes.
+
+\textbf{1.1} Build a PyMC model with
+\texttt{Beta(\allowbreak{}1,\allowbreak{} 1)}
+prior to estimate the true support rate.
+
+\textbf{1.2} Report the posterior mean
+and 95\% HDI (Highest Density Interval).
+
+\textbf{1.3} What is P(support
+\textgreater{} 0.5)? Is there strong
+evidence the policy is popular?
+
+\end{exbox}
+
+\subsection{Estimating a Mean: Normal
+Model}
+
+\textbf{Problem}: Estimate the average
+height of a population from a sample.
+
+\textbf{Model}:
+
+\begin{itemize}
+\tightlist
+\item
+  Prior on mean:
+  \(\mu \sim \text{Normal}(170, 20)\)
+\item
+  Prior on std:
+  \(\sigma \sim \text{HalfNormal}(10)\)
+\item
+  Likelihood:
+  \(y_i \sim \text{Normal}(\mu, \sigma)\)
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Estimating mean height}
+\CommentTok{\# Simulated data: heights in cm}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{true\_mu }\OperatorTok{=} \DecValTok{175}
+\NormalTok{true\_sigma }\OperatorTok{=} \DecValTok{8}
+\NormalTok{heights }\OperatorTok{=}\NormalTok{ np.random.normal(true\_mu, true\_sigma, size}\OperatorTok{=}\DecValTok{30}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample: n=}\SpecialCharTok{\{}\BuiltInTok{len}\NormalTok{(heights)}\SpecialCharTok{\}}\SpecialStringTok{, mean=}\SpecialCharTok{\{}\NormalTok{heights}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{, std=}\SpecialCharTok{\{}\NormalTok{heights}\SpecialCharTok{.}\NormalTok{std()}\SpecialCharTok{:.1f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Build model}
+\ControlFlowTok{with}\NormalTok{ pm.Model() }\ImportTok{as}\NormalTok{ height\_model:}
+    \CommentTok{\# Priors}
+\NormalTok{    mu }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}mu\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\DecValTok{170}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{20}\NormalTok{)  }\CommentTok{\# Prior mean centered at 170}
+\NormalTok{    sigma }\OperatorTok{=}\NormalTok{ pm.HalfNormal(}\StringTok{\textquotesingle{}sigma\textquotesingle{}}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{10}\NormalTok{)  }\CommentTok{\# Positive only}
+    
+    \CommentTok{\# Likelihood}
+\NormalTok{    y }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\NormalTok{mu, sigma}\OperatorTok{=}\NormalTok{sigma, observed}\OperatorTok{=}\NormalTok{heights)}
+    
+    \CommentTok{\# Sample}
+\NormalTok{    trace\_height }\OperatorTok{=}\NormalTok{ pm.sample(}\DecValTok{2000}\NormalTok{, tune}\OperatorTok{=}\DecValTok{1000}\NormalTok{, cores}\OperatorTok{=}\DecValTok{2}\NormalTok{, random\_seed}\OperatorTok{=}\DecValTok{42}\NormalTok{,}
+\NormalTok{                             return\_inferencedata}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Sampling complete!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Sample: n=30, mean=173.5, std=7.1
+Output()
+
+
+Sampling complete!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Results}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Posterior Summary:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(az.summary(trace\_height, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}mu\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}sigma\textquotesingle{}}\NormalTok{], hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{))}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{True values: μ=}\SpecialCharTok{\{}\NormalTok{true\_mu}\SpecialCharTok{\}}\SpecialStringTok{, σ=}\SpecialCharTok{\{}\NormalTok{true\_sigma}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Visualize}
+\NormalTok{az.plot\_posterior(trace\_height, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}mu\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}sigma\textquotesingle{}}\NormalTok{], }
+\NormalTok{                  point\_estimate}\OperatorTok{=}\StringTok{\textquotesingle{}mean\textquotesingle{}}\NormalTok{, hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{,}
+\NormalTok{                  figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+\NormalTok{plt.suptitle(}\StringTok{\textquotesingle{}Posterior Distributions\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\FloatTok{1.02}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\CommentTok{\# Joint posterior}
+\NormalTok{az.plot\_pair(trace\_height, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}mu\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}sigma\textquotesingle{}}\NormalTok{], }
+\NormalTok{             kind}\OperatorTok{=}\StringTok{\textquotesingle{}kde\textquotesingle{}}\NormalTok{, marginals}\OperatorTok{=}\VariableTok{True}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{6}\NormalTok{, }\DecValTok{6}\NormalTok{))}
+\NormalTok{plt.suptitle(}\StringTok{\textquotesingle{}Joint Posterior: μ vs σ\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\FloatTok{1.02}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Posterior Summary:
+============================================================
+          mean     sd  hdi_2.5%  hdi_97.5%  mcse_mean  mcse_sd  ess_bulk  \
+mu     173.443  1.391   170.655    176.084      0.025    0.028    3056.0   
+sigma    7.488  1.029     5.726      9.641      0.021    0.021    2565.0   
+
+       ess_tail  r_hat  
+mu       2318.0    1.0  
+sigma    2486.0    1.0  
+
+True values: μ=175, σ=8
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch8_008.png}
+
+\centeredimage{figures/ch8_009.png}
+
+\begin{exbox}[Exercise 2: Estimating a Mean]
+
+You measure the reaction time (in ms) of
+25 participants:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{reaction\_times }\OperatorTok{=}\NormalTok{ np.array([}\DecValTok{245}\NormalTok{, }\DecValTok{312}\NormalTok{, }\DecValTok{278}\NormalTok{, }\DecValTok{289}\NormalTok{, }\DecValTok{301}\NormalTok{, }\DecValTok{256}\NormalTok{, }\DecValTok{267}\NormalTok{, }\DecValTok{298}\NormalTok{, }\DecValTok{284}\NormalTok{, }\DecValTok{276}\NormalTok{,}
+                           \DecValTok{290}\NormalTok{, }\DecValTok{305}\NormalTok{, }\DecValTok{271}\NormalTok{, }\DecValTok{288}\NormalTok{, }\DecValTok{294}\NormalTok{, }\DecValTok{262}\NormalTok{, }\DecValTok{279}\NormalTok{, }\DecValTok{296}\NormalTok{, }\DecValTok{285}\NormalTok{, }\DecValTok{273}\NormalTok{,}
+                           \DecValTok{291}\NormalTok{, }\DecValTok{268}\NormalTok{, }\DecValTok{282}\NormalTok{, }\DecValTok{299}\NormalTok{, }\DecValTok{275}\NormalTok{])}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{2.1} Build a Normal model with
+priors:
+\texttt{mu \textasciitilde{} Normal(\allowbreak{}300,\allowbreak{} 50)}
+and
+\texttt{sigma \textasciitilde{} HalfNormal(\allowbreak{}50)}.
+
+\textbf{2.2} Report posterior summaries
+for μ and σ.
+
+\textbf{2.3} What is P(μ \textless{}
+290)? Are reaction times significantly
+faster than 290ms?
+
+\end{exbox}
+
+\subsection{Bayesian Linear Regression}
+
+\textbf{Model}:
+\(y = \alpha + \beta x + \epsilon\),
+where \(\epsilon \sim N(0, \sigma)\)
+
+\textbf{Bayesian approach}:
+
+\begin{itemize}
+\tightlist
+\item
+  Put priors on \(\alpha\), \(\beta\),
+  and \(\sigma\)
+\item
+  Get full posterior distributions for
+  all parameters
+\item
+  Uncertainty in predictions (not just
+  point estimates)
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Bayesian Linear Regression}
+\CommentTok{\# Generate data: y = 2 + 3x + noise}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n }\OperatorTok{=} \DecValTok{50}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.random.uniform(}\DecValTok{0}\NormalTok{, }\DecValTok{10}\NormalTok{, n)}
+\NormalTok{true\_alpha }\OperatorTok{=} \DecValTok{2}
+\NormalTok{true\_beta }\OperatorTok{=} \DecValTok{3}
+\NormalTok{true\_sigma }\OperatorTok{=} \DecValTok{2}
+\NormalTok{y }\OperatorTok{=}\NormalTok{ true\_alpha }\OperatorTok{+}\NormalTok{ true\_beta }\OperatorTok{*}\NormalTok{ x }\OperatorTok{+}\NormalTok{ np.random.normal(}\DecValTok{0}\NormalTok{, true\_sigma, n)}
+
+\CommentTok{\# Visualize}
+\NormalTok{plt.figure(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{8}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+\NormalTok{plt.scatter(x, y, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{plt.xlabel(}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.ylabel(}\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Data for Bayesian Linear Regression\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True parameters: α=}\SpecialCharTok{\{}\NormalTok{true\_alpha}\SpecialCharTok{\}}\SpecialStringTok{, β=}\SpecialCharTok{\{}\NormalTok{true\_beta}\SpecialCharTok{\}}\SpecialStringTok{, σ=}\SpecialCharTok{\{}\NormalTok{true\_sigma}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch8_010.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+True parameters: α=2, β=3, σ=2
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Build Bayesian Linear Regression model}
+\ControlFlowTok{with}\NormalTok{ pm.Model() }\ImportTok{as}\NormalTok{ linear\_model:}
+    \CommentTok{\# Priors}
+\NormalTok{    alpha }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}alpha\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\DecValTok{0}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{10}\NormalTok{)}
+\NormalTok{    beta }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}beta\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\DecValTok{0}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{10}\NormalTok{)}
+\NormalTok{    sigma }\OperatorTok{=}\NormalTok{ pm.HalfNormal(}\StringTok{\textquotesingle{}sigma\textquotesingle{}}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{5}\NormalTok{)}
+    
+    \CommentTok{\# Expected value}
+\NormalTok{    mu }\OperatorTok{=}\NormalTok{ alpha }\OperatorTok{+}\NormalTok{ beta }\OperatorTok{*}\NormalTok{ x}
+    
+    \CommentTok{\# Likelihood}
+\NormalTok{    y\_obs }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}y\_obs\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\NormalTok{mu, sigma}\OperatorTok{=}\NormalTok{sigma, observed}\OperatorTok{=}\NormalTok{y)}
+    
+    \CommentTok{\# Sample}
+\NormalTok{    trace\_linear }\OperatorTok{=}\NormalTok{ pm.sample(}\DecValTok{2000}\NormalTok{, tune}\OperatorTok{=}\DecValTok{1000}\NormalTok{, cores}\OperatorTok{=}\DecValTok{2}\NormalTok{, random\_seed}\OperatorTok{=}\DecValTok{42}\NormalTok{,}
+\NormalTok{                             return\_inferencedata}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Sampling complete!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Output()
+
+
+Sampling complete!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Results}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Posterior Summary:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(az.summary(trace\_linear, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}alpha\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}beta\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}sigma\textquotesingle{}}\NormalTok{], hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{))}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{True values: α=}\SpecialCharTok{\{}\NormalTok{true\_alpha}\SpecialCharTok{\}}\SpecialStringTok{, β=}\SpecialCharTok{\{}\NormalTok{true\_beta}\SpecialCharTok{\}}\SpecialStringTok{, σ=}\SpecialCharTok{\{}\NormalTok{true\_sigma}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Posterior Summary:
+============================================================
+        mean     sd  hdi_2.5%  hdi_97.5%  mcse_mean  mcse_sd  ess_bulk  \
+alpha  2.197  0.500     1.223      3.163      0.012    0.009    1761.0   
+beta   2.954  0.094     2.771      3.142      0.002    0.002    1787.0   
+sigma  1.903  0.201     1.531      2.301      0.004    0.004    2550.0   
+
+       ess_tail  r_hat  
+alpha    1862.0    1.0  
+beta     1700.0    1.0  
+sigma    2402.0    1.0  
+
+True values: α=2, β=3, σ=2
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize: Posterior predictive regression lines}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{6}\NormalTok{))}
+
+\CommentTok{\# Plot data}
+\NormalTok{ax.scatter(x, y, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Data\textquotesingle{}}\NormalTok{, zorder}\OperatorTok{=}\DecValTok{5}\NormalTok{)}
+
+\CommentTok{\# Plot posterior regression lines (sample 100)}
+\NormalTok{alpha\_samples }\OperatorTok{=}\NormalTok{ trace\_linear.posterior[}\StringTok{\textquotesingle{}alpha\textquotesingle{}}\NormalTok{].values.flatten()[:}\DecValTok{100}\NormalTok{]}
+\NormalTok{beta\_samples }\OperatorTok{=}\NormalTok{ trace\_linear.posterior[}\StringTok{\textquotesingle{}beta\textquotesingle{}}\NormalTok{].values.flatten()[:}\DecValTok{100}\NormalTok{]}
+
+\NormalTok{x\_plot }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{10}\NormalTok{, }\DecValTok{100}\NormalTok{)}
+\ControlFlowTok{for}\NormalTok{ a, b }\KeywordTok{in} \BuiltInTok{zip}\NormalTok{(alpha\_samples, beta\_samples):}
+\NormalTok{    ax.plot(x\_plot, a }\OperatorTok{+}\NormalTok{ b }\OperatorTok{*}\NormalTok{ x\_plot, }\StringTok{\textquotesingle{}C1\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.1}\NormalTok{)}
+
+\CommentTok{\# True line}
+\NormalTok{ax.plot(x\_plot, true\_alpha }\OperatorTok{+}\NormalTok{ true\_beta }\OperatorTok{*}\NormalTok{ x\_plot, }\StringTok{\textquotesingle{}r{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}True line\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Posterior mean line}
+\NormalTok{mean\_alpha }\OperatorTok{=}\NormalTok{ trace\_linear.posterior[}\StringTok{\textquotesingle{}alpha\textquotesingle{}}\NormalTok{].values.mean()}
+\NormalTok{mean\_beta }\OperatorTok{=}\NormalTok{ trace\_linear.posterior[}\StringTok{\textquotesingle{}beta\textquotesingle{}}\NormalTok{].values.mean()}
+\NormalTok{ax.plot(x\_plot, mean\_alpha }\OperatorTok{+}\NormalTok{ mean\_beta }\OperatorTok{*}\NormalTok{ x\_plot, }\StringTok{\textquotesingle{}b{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Posterior mean\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}x\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Bayesian Linear Regression}\CharTok{\textbackslash{}n}\StringTok{(Orange lines = uncertainty in the regression)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch8_011.png}
+
+\begin{exbox}[Exercise 3: Bayesian Linear Regression]
+
+Load the tips dataset and model
+\texttt{tip} as a function of
+\texttt{total\_\allowbreak{}bill}.
+
+\textbf{3.1} Build a Bayesian linear
+regression:
+\texttt{tip \textasciitilde{} α + β * total\_\allowbreak{}bill + ε}
+
+\textbf{3.2} Report posterior summaries
+for α, β, and σ.
+
+\textbf{3.3} What is P(β \textgreater{}
+0)? Is there strong evidence of a
+positive relationship?
+
+\textbf{3.4} Plot the posterior
+regression lines with uncertainty.
+
+\end{exbox}
+
+\subsection{Comparing Groups: Bayesian
+t-test}
+
+\textbf{Problem}: Compare two groups
+(e.g., treatment vs control).
+
+\textbf{Bayesian approach}:
+
+\begin{itemize}
+\tightlist
+\item
+  Model each group with its own mean
+\item
+  Compute posterior of the difference
+\item
+  P(μ₁ \textgreater{} μ₂) directly
+  answers "Is group 1 better?"
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Comparing two groups}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# Simulated data: treatment effect}
+\NormalTok{control }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{100}\NormalTok{, }\DecValTok{15}\NormalTok{, }\DecValTok{30}\NormalTok{)}
+\NormalTok{treatment }\OperatorTok{=}\NormalTok{ np.random.normal(}\DecValTok{110}\NormalTok{, }\DecValTok{15}\NormalTok{, }\DecValTok{30}\NormalTok{)  }\CommentTok{\# True effect = 10}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Control: mean=}\SpecialCharTok{\{}\NormalTok{control}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{, std=}\SpecialCharTok{\{}\NormalTok{control}\SpecialCharTok{.}\NormalTok{std()}\SpecialCharTok{:.1f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Treatment: mean=}\SpecialCharTok{\{}\NormalTok{treatment}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{, std=}\SpecialCharTok{\{}\NormalTok{treatment}\SpecialCharTok{.}\NormalTok{std()}\SpecialCharTok{:.1f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample difference: }\SpecialCharTok{\{}\NormalTok{treatment}\SpecialCharTok{.}\NormalTok{mean() }\OperatorTok{{-}}\NormalTok{ control}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.1f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Control: mean=97.2, std=13.3
+Treatment: mean=108.2, std=13.7
+Sample difference: 11.0
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Bayesian comparison}
+\ControlFlowTok{with}\NormalTok{ pm.Model() }\ImportTok{as}\NormalTok{ comparison\_model:}
+    \CommentTok{\# Priors for control group}
+\NormalTok{    mu\_control }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}mu\_control\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\DecValTok{100}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{20}\NormalTok{)}
+    
+    \CommentTok{\# Priors for treatment group}
+\NormalTok{    mu\_treatment }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}mu\_treatment\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\DecValTok{100}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{20}\NormalTok{)}
+    
+    \CommentTok{\# Shared sigma (assume equal variance)}
+\NormalTok{    sigma }\OperatorTok{=}\NormalTok{ pm.HalfNormal(}\StringTok{\textquotesingle{}sigma\textquotesingle{}}\NormalTok{, sigma}\OperatorTok{=}\DecValTok{20}\NormalTok{)}
+    
+    \CommentTok{\# Difference (derived quantity)}
+\NormalTok{    diff }\OperatorTok{=}\NormalTok{ pm.Deterministic(}\StringTok{\textquotesingle{}difference\textquotesingle{}}\NormalTok{, mu\_treatment }\OperatorTok{{-}}\NormalTok{ mu\_control)}
+    
+    \CommentTok{\# Likelihoods}
+\NormalTok{    y\_control }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}y\_control\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\NormalTok{mu\_control, sigma}\OperatorTok{=}\NormalTok{sigma, observed}\OperatorTok{=}\NormalTok{control)}
+\NormalTok{    y\_treatment }\OperatorTok{=}\NormalTok{ pm.Normal(}\StringTok{\textquotesingle{}y\_treatment\textquotesingle{}}\NormalTok{, mu}\OperatorTok{=}\NormalTok{mu\_treatment, sigma}\OperatorTok{=}\NormalTok{sigma, observed}\OperatorTok{=}\NormalTok{treatment)}
+    
+    \CommentTok{\# Sample}
+\NormalTok{    trace\_comparison }\OperatorTok{=}\NormalTok{ pm.sample(}\DecValTok{2000}\NormalTok{, tune}\OperatorTok{=}\DecValTok{1000}\NormalTok{, cores}\OperatorTok{=}\DecValTok{2}\NormalTok{, random\_seed}\OperatorTok{=}\DecValTok{42}\NormalTok{,}
+\NormalTok{                                  return\_inferencedata}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Sampling complete!"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Output()
+
+
+Sampling complete!
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Results}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Posterior Summary:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(az.summary(trace\_comparison, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}mu\_control\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}mu\_treatment\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}difference\textquotesingle{}}\NormalTok{], }
+\NormalTok{                 hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{))}
+
+\CommentTok{\# Posterior of difference}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+
+\CommentTok{\# Both group means}
+\NormalTok{az.plot\_posterior(trace\_comparison, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}mu\_control\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}mu\_treatment\textquotesingle{}}\NormalTok{], ax}\OperatorTok{=}\NormalTok{axes[}\DecValTok{0}\NormalTok{],}
+\NormalTok{                  point\_estimate}\OperatorTok{=}\StringTok{\textquotesingle{}mean\textquotesingle{}}\NormalTok{, hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{)}
+
+\CommentTok{\# The difference}
+\NormalTok{az.plot\_posterior(trace\_comparison, var\_names}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}difference\textquotesingle{}}\NormalTok{], ax}\OperatorTok{=}\NormalTok{axes[}\DecValTok{1}\NormalTok{],}
+\NormalTok{                  point\_estimate}\OperatorTok{=}\StringTok{\textquotesingle{}mean\textquotesingle{}}\NormalTok{, hdi\_prob}\OperatorTok{=}\FloatTok{0.95}\NormalTok{, ref\_val}\OperatorTok{=}\DecValTok{0}\NormalTok{)}
+\NormalTok{axes[}\DecValTok{1}\NormalTok{].set\_title(}\StringTok{\textquotesingle{}Posterior of Treatment {-} Control\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\CommentTok{\# Probability statements}
+\NormalTok{diff\_samples }\OperatorTok{=}\NormalTok{ trace\_comparison.posterior[}\StringTok{\textquotesingle{}difference\textquotesingle{}}\NormalTok{].values.flatten()}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{P(treatment \textgreater{} control) = }\SpecialCharTok{\{}\NormalTok{(diff\_samples }\OperatorTok{\textgreater{}} \DecValTok{0}\NormalTok{)}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"P(difference \textgreater{} 5) = }\SpecialCharTok{\{}\NormalTok{(diff\_samples }\OperatorTok{\textgreater{}} \DecValTok{5}\NormalTok{)}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"P(difference \textgreater{} 10) = }\SpecialCharTok{\{}\NormalTok{(diff\_samples }\OperatorTok{\textgreater{}} \DecValTok{10}\NormalTok{)}\SpecialCharTok{.}\NormalTok{mean()}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Posterior Summary:
+============================================================
+                 mean     sd  hdi_2.5%  hdi_97.5%  mcse_mean  mcse_sd  \
+mu_control     97.270  2.535    92.450    102.385      0.033    0.038   
+mu_treatment  108.093  2.593   102.905    113.173      0.035    0.046   
+difference     10.823  3.641     3.899     18.236      0.048    0.055   
+
+              ess_bulk  ess_tail  r_hat  
+mu_control      5979.0    3609.0    1.0  
+mu_treatment    5688.0    2839.0    1.0  
+difference      5687.0    3150.0    1.0  
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch8_012.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+P(treatment > control) = 0.998
+P(difference > 5) = 0.944
+P(difference > 10) = 0.587
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 4: Comparing Groups]
+
+Use the tips dataset to compare total
+bills between smokers and non-smokers.
+
+\textbf{4.1} Build a Bayesian model to
+compare mean
+\texttt{total\_\allowbreak{}bill}
+between smokers vs non-smokers.
+
+\textbf{4.2} Report posterior summaries
+for both means and their difference.
+
+\textbf{4.3} What is P(smokers spend
+more)? Is there a meaningful difference?
+
+\end{exbox}
+
+\subsection{Prior Sensitivity Analysis}
+
+\textbf{Key Question}: How much do our
+results depend on the prior?
+
+\textbf{Good practice}: Try different
+priors and check if conclusions change.
+
+\begin{itemize}
+\tightlist
+\item
+  If results are similar → robust
+  conclusions
+\item
+  If results differ → data is not very
+  informative, prior matters
+\end{itemize}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Prior sensitivity for proportion estimation}
+\CommentTok{\# Data: 7 successes in 10 trials (same as before)}
+\NormalTok{n\_trials }\OperatorTok{=} \DecValTok{10}
+\NormalTok{n\_success }\OperatorTok{=} \DecValTok{7}
+
+\CommentTok{\# Try different priors}
+\NormalTok{priors }\OperatorTok{=}\NormalTok{ \{}
+    \StringTok{\textquotesingle{}Uniform Beta(1,1)\textquotesingle{}}\NormalTok{: (}\DecValTok{1}\NormalTok{, }\DecValTok{1}\NormalTok{),}
+    \StringTok{\textquotesingle{}Skeptical Beta(1,5)\textquotesingle{}}\NormalTok{: (}\DecValTok{1}\NormalTok{, }\DecValTok{5}\NormalTok{),    }\CommentTok{\# Prior belief: success is unlikely}
+    \StringTok{\textquotesingle{}Optimistic Beta(5,1)\textquotesingle{}}\NormalTok{: (}\DecValTok{5}\NormalTok{, }\DecValTok{1}\NormalTok{),   }\CommentTok{\# Prior belief: success is likely}
+    \StringTok{\textquotesingle{}Strongly informative Beta(10,10)\textquotesingle{}}\NormalTok{: (}\DecValTok{10}\NormalTok{, }\DecValTok{10}\NormalTok{)  }\CommentTok{\# Strong belief: p ≈ 0.5}
+\NormalTok{\}}
+
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{2}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{10}\NormalTok{))}
+\NormalTok{axes }\OperatorTok{=}\NormalTok{ axes.flatten()}
+\NormalTok{theta }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{1}\NormalTok{, }\DecValTok{200}\NormalTok{)}
+
+\NormalTok{results }\OperatorTok{=}\NormalTok{ \{\}}
+
+\ControlFlowTok{for}\NormalTok{ idx, (name, (a, b)) }\KeywordTok{in} \BuiltInTok{enumerate}\NormalTok{(priors.items()):}
+\NormalTok{    ax }\OperatorTok{=}\NormalTok{ axes[idx]}
+    
+    \CommentTok{\# Prior}
+\NormalTok{    prior }\OperatorTok{=}\NormalTok{ stats.beta(a, b)}
+\NormalTok{    ax.plot(theta, prior.pdf(theta), }\StringTok{\textquotesingle{}b{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Prior\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+    
+    \CommentTok{\# Posterior: Beta(a + success, b + failures)}
+\NormalTok{    posterior }\OperatorTok{=}\NormalTok{ stats.beta(a }\OperatorTok{+}\NormalTok{ n\_success, b }\OperatorTok{+}\NormalTok{ (n\_trials }\OperatorTok{{-}}\NormalTok{ n\_success))}
+\NormalTok{    ax.plot(theta, posterior.pdf(theta), }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Posterior\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{    ax.fill\_between(theta, posterior.pdf(theta), alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{)}
+    
+    \CommentTok{\# Stats}
+\NormalTok{    post\_mean }\OperatorTok{=}\NormalTok{ posterior.mean()}
+\NormalTok{    post\_std }\OperatorTok{=}\NormalTok{ posterior.std()}
+\NormalTok{    results[name] }\OperatorTok{=}\NormalTok{ \{}\StringTok{\textquotesingle{}mean\textquotesingle{}}\NormalTok{: post\_mean, }\StringTok{\textquotesingle{}std\textquotesingle{}}\NormalTok{: post\_std\}}
+    
+\NormalTok{    ax.axvline(}\FloatTok{0.7}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}MLE (0.7)\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.axvline(post\_mean, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+    
+\NormalTok{    ax.set\_title(}\SpecialStringTok{f\textquotesingle{}}\SpecialCharTok{\{}\NormalTok{name}\SpecialCharTok{\}}\CharTok{\textbackslash{}n}\SpecialStringTok{Post. mean=}\SpecialCharTok{\{}\NormalTok{post\_mean}\SpecialCharTok{:.3f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.set\_xlabel(}\StringTok{\textquotesingle{}θ\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.legend(loc}\OperatorTok{=}\StringTok{\textquotesingle{}upper left\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Sensitivity Analysis Results:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+\ControlFlowTok{for}\NormalTok{ name, res }\KeywordTok{in}\NormalTok{ results.items():}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{name}\SpecialCharTok{:35s\}}\SpecialStringTok{: mean=}\SpecialCharTok{\{}\NormalTok{res[}\StringTok{\textquotesingle{}mean\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{, std=}\SpecialCharTok{\{}\NormalTok{res[}\StringTok{\textquotesingle{}std\textquotesingle{}}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{Conclusion:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"  With only 10 data points, the prior has noticeable influence."}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"  With more data, all posteriors would converge."}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch8_013.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+Sensitivity Analysis Results:
+==================================================
+Uniform Beta(1,1)                  : mean=0.667, std=0.131
+Skeptical Beta(1,5)                : mean=0.500, std=0.121
+Optimistic Beta(5,1)               : mean=0.750, std=0.105
+Strongly informative Beta(10,10)   : mean=0.567, std=0.089
+
+Conclusion:
+  With only 10 data points, the prior has noticeable influence.
+  With more data, all posteriors would converge.
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 5: Prior Sensitivity]
+
+Return to Exercise 1 (policy support:
+124/200).
+
+\textbf{5.1} Re-run the analysis with
+three different priors:
+
+\begin{itemize}
+\tightlist
+\item
+  Uniform:
+  \texttt{Beta(\allowbreak{}1,\allowbreak{} 1)}
+\item
+  Skeptical:
+  \texttt{Beta(\allowbreak{}2,\allowbreak{} 10)}
+  (prior belief: support is low)
+\item
+  Optimistic:
+  \texttt{Beta(\allowbreak{}10,\allowbreak{} 2)}
+  (prior belief: support is high)
+\end{itemize}
+
+\textbf{5.2} Compare the posterior means
+and 95\% HDIs.
+
+\textbf{5.3} How much do the priors
+affect the conclusions? Why?
+
+\end{exbox}
+
+\subsection{Posterior Predictive Checks}
+
+\textbf{Key Question}: Does our model
+generate data that looks like the real
+data?
+
+\textbf{Process}:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Draw parameters from the posterior
+\item
+  Generate simulated data using those
+  parameters
+\item
+  Compare simulated data to observed
+  data
+\end{enumerate}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: Posterior predictive check for height model}
+\ControlFlowTok{with}\NormalTok{ height\_model:}
+\NormalTok{    ppc }\OperatorTok{=}\NormalTok{ pm.sample\_posterior\_predictive(trace\_height, random\_seed}\OperatorTok{=}\DecValTok{42}\NormalTok{)}
+
+\CommentTok{\# Plot}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Simulated data from posterior}
+\NormalTok{y\_ppc }\OperatorTok{=}\NormalTok{ ppc.posterior\_predictive[}\StringTok{\textquotesingle{}y\textquotesingle{}}\NormalTok{].values.reshape(}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, }\BuiltInTok{len}\NormalTok{(heights))}
+
+\CommentTok{\# Plot some simulated datasets}
+\ControlFlowTok{for}\NormalTok{ i }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(}\DecValTok{100}\NormalTok{):}
+\NormalTok{    ax.hist(y\_ppc[i], bins}\OperatorTok{=}\DecValTok{15}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.05}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}blue\textquotesingle{}}\NormalTok{, density}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+
+\CommentTok{\# Observed data}
+\NormalTok{ax.hist(heights, bins}\OperatorTok{=}\DecValTok{15}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.8}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, density}\OperatorTok{=}\VariableTok{True}\NormalTok{, }
+\NormalTok{        edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}black\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Observed\textquotesingle{}}\NormalTok{)}
+
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Height (cm)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Posterior Predictive Check}\CharTok{\textbackslash{}n}\StringTok{(Blue = simulated, Red = observed)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"If the observed data (red) falls within the range of simulated data (blue),"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"the model is capturing the data{-}generating process well."}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Output()
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch8_014.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+If the observed data (red) falls within the range of simulated data (blue),
+the model is capturing the data-generating process well.
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# ArviZ has nice built{-}in PPC plots}
+\CommentTok{\# Extend the trace with the posterior predictive samples}
+\NormalTok{trace\_with\_ppc }\OperatorTok{=}\NormalTok{ trace\_height.copy()}
+\NormalTok{trace\_with\_ppc.extend(ppc)}
+\NormalTok{az.plot\_ppc(trace\_with\_ppc, num\_pp\_samples}\OperatorTok{=}\DecValTok{100}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Posterior Predictive Check\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch8_015.png}
+
+\subsection{Key Takeaways}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{print}\NormalTok{(}\StringTok{"KEY TAKEAWAYS"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{70}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"1. BAYESIAN FRAMEWORK:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   Posterior ∝ Likelihood × Prior"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Prior: what we believe before seeing data"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Likelihood: how probable is the data given parameters"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Posterior: updated beliefs after seeing data"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"2. ADVANTAGES OF BAYESIAN:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Full uncertainty quantification (distributions, not points)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Direct probability statements: P(θ \textgreater{} 0.5)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Natural interpretation: \textquotesingle{}There is 95\% probability that...\textquotesingle{}"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Incorporate prior knowledge formally"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"3. PyMC WORKFLOW:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   1. Define model: pm.Model()"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   2. Specify priors: pm.Normal(), pm.Beta(), etc."}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   3. Define likelihood: link data to parameters"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   4. Sample: pm.sample()"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   5. Analyze: az.summary(), az.plot\_posterior()"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"4. MODEL CHECKING:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Trace plots: check convergence"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Prior sensitivity: does the prior matter?"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Posterior predictive: does the model fit the data?"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{()}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"5. INTERPRETATION:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • HDI (Highest Density Interval): 95\% HDI = 95\% probability region"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • P(θ \textgreater{} x): direct probability of hypothesis"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"   • Posterior mean: point estimate with uncertainty"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+KEY TAKEAWAYS
+======================================================================
+
+1. BAYESIAN FRAMEWORK:
+   Posterior ∝ Likelihood × Prior
+   • Prior: what we believe before seeing data
+   • Likelihood: how probable is the data given parameters
+   • Posterior: updated beliefs after seeing data
+
+2. ADVANTAGES OF BAYESIAN:
+   • Full uncertainty quantification (distributions, not points)
+   • Direct probability statements: P(θ > 0.5)
+   • Natural interpretation: 'There is 95% probability that...'
+   • Incorporate prior knowledge formally
+
+3. PyMC WORKFLOW:
+   1. Define model: pm.Model()
+   2. Specify priors: pm.Normal(), pm.Beta(), etc.
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Practice material in the repository]
+The exercises above, with complete solutions, are in these notebooks:
+\begin{itemize}
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/8.%20Beyond%20this%20course/exercises_machine_learning.ipynb}{\texttt{exercises\_machine\_learning.ipynb}} (exercises; solved version available)
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/8.%20Beyond%20this%20course/exercises_bayesian_statistics.ipynb}{\texttt{exercises\_bayesian\_statistics.ipynb}} (exercises; solved version available)
+\end{itemize}
+\end{exbox}

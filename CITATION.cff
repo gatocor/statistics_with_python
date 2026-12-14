@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use these materials, please cite them as below."
+title: "Statistics with Python: course materials and manual"
+type: software
+authors:
+  - family-names: "Torregrosa Cortés"
+    given-names: "Gabriel"
+    orcid: "https://orcid.org/0000-0003-4528-5663"
+    affiliation: "Universitat Pompeu Fabra"
+doi: "10.5281/zenodo.25170799"
+repository-code: "https://github.com/gatocor/statistics_with_python"
+license: CC-BY-4.0
+keywords:
+  - statistics
+  - Python
+  - teaching
+  - life sciences

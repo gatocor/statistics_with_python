@@ -1,0 +1,2081 @@
+\chapter{Data Exploration and Description}
+\label{ch:1}
+
+\begin{keybox}[Questions this chapter answers]
+\begin{itemize}
+\item How should I start exploring my data?
+\item How do I summarise my findings?
+\end{itemize}
+\end{keybox}
+
+\section{Concepts}
+
+\subsection{Exploratory data analysis}
+
+Statistics starts before any model is
+fitted. \emph{Exploratory data analysis}
+(EDA) is the stage in which we try to
+understand the data before any formal
+analysis: what a typical observation
+looks like, how variable the data are,
+whether there are unusual values,
+whether variables seem related, and
+whether there are data-quality issues.
+EDA combines three ingredients:
+\textbf{visualisation}, \textbf{summary
+statistics} and \textbf{domain
+knowledge}.
+
+EDA is a process, not a checklist. The
+right mindset is to ask questions before
+formulating hypotheses, to expect
+surprises, to iterate continuously and
+to let the data guide the next step.
+
+\subsection{Variable types}
+
+The first question about any variable is
+what kind of information it carries,
+because this determines which plots and
+summaries make sense:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Qualitative (categorical)}
+  variables are either \emph{nominal}
+  (categories without order, such as
+  country or colour) or \emph{ordinal}
+  (ordered categories, such as a rating
+  or a satisfaction level).
+\item
+  \textbf{Quantitative} variables are
+  either \emph{discrete} (counts, such
+  as a number of users) or
+  \emph{continuous} (measurements, such
+  as height or temperature).
+\end{itemize}
+
+\subsection{Plots}
+
+Visualisations reveal patterns that
+numbers can hide. They help us detect
+weird measurements, see the shape of
+distributions and discover relationships
+between variables, and they are
+essential to communicate results. The
+choice of plot depends on the type and
+number of variables involved:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{One quantitative variable}:
+  histograms, violin plots or box plots.
+  Bin widths in histograms and kernel
+  widths in violin plots can hide fine
+  details of the data, so it is worth
+  trying more than one value.
+\item
+  \textbf{One qualitative variable}: bar
+  plots (or pie charts).
+\item
+  \textbf{Quantitative versus
+  quantitative}: scatter plots. The size
+  of the dots matters: badly chosen
+  sizes can hide patterns.
+\item
+  \textbf{Qualitative versus
+  quantitative}: histograms, violin
+  plots or box plots of the quantitative
+  variable split by the categories,
+  either showing the raw data or a
+  summary of it.
+\item
+  \textbf{Qualitative versus
+  qualitative}: heat maps or cluster
+  maps. In general, clustered axes only
+  make sense for nominal variables,
+  whose order is arbitrary.
+\item
+  \textbf{Three variables}: colour in a
+  scatter plot can encode a categorical
+  variable on top of two numerical ones,
+  and violin or bar plots can be split
+  further by a second categorical
+  variable.
+\end{itemize}
+
+Some good practices apply to any plot:
+label axes clearly, use appropriate
+scales, use colour intentionally, avoid
+overcomplicated figures and always ask
+\emph{what question does this plot
+answer?}
+
+\subsection{Summary statistics}
+
+Summary statistics connect visual
+intuition with a quantitative
+interpretation. They are especially
+useful when there are many variables,
+because a table of numbers is easier to
+scan than dozens of plots. We usually
+summarise four aspects of a distribution
+(formal definitions are given in
+Appendix A):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Central tendency.} The
+  \emph{mean} is the average of all
+  observations and is sensitive to
+  outliers. The \emph{median} is the
+  middle value of the ordered data and
+  is robust to outliers and skewed
+  distributions. The \emph{mode} is the
+  most frequent value; it is useful for
+  categorical and multimodal data, but
+  for continuous variables it is only
+  defined after binning the data (for
+  example, in a histogram).
+\item
+  \textbf{Spread.} The \emph{range}
+  (maximum minus minimum) is highly
+  sensitive to outliers. The
+  \emph{variance} is the average squared
+  deviation from the mean and is
+  expressed in squared units; its square
+  root, the \emph{standard deviation},
+  represents a typical distance from the
+  mean in the original units.
+  \emph{Percentiles} give the value
+  below which a given percentage of
+  observations fall; the
+  \emph{quartiles} split the data into
+  four equal parts (Q1 = 25\%, Q2 =
+  median, Q3 = 75\%), and the
+  \emph{interquartile range} (IQR = Q3 −
+  Q1) is a robust measure of spread.
+\item
+  \textbf{Shape.} \emph{Skewness}
+  quantifies the asymmetry of a
+  distribution (a positive skew means a
+  long right tail), and \emph{kurtosis}
+  describes how heavy the tails are
+  relative to a normal distribution
+  (high kurtosis means more extreme
+  values).
+\item
+  \textbf{Extremeness}, that is, how
+  unusual the most extreme observations
+  are, which leads to the question of
+  outliers.
+\end{itemize}
+
+\subsection{Outliers}
+
+An \emph{outlier} is an observation that
+deviates markedly from the rest of the
+data. It is useful to distinguish a
+\emph{point outlier} (an unusually large
+or small value of the response
+variable), a \emph{leverage point} (an
+unusual value of a predictor) and an
+\emph{influential point} (an observation
+that substantially changes statistical
+results or model estimates). Before
+removing anything, always ask:
+\textbf{is this an error, or a rare but
+real value?} We return to how to handle
+outliers in Chapter 3.
+
+\subsection{Missing data}
+
+Missing values are entries for which
+some variables were not measured. Before
+deciding what to do with them, ask
+\emph{why} the data are missing and
+whether the analysis can work with the
+information that is available.
+
+\section{Pandas \& Seaborn Progressive
+Tutorial}
+
+This notebook is a step-by-step,
+hands-on introduction to data analysis
+with pandas and visualization with
+seaborn. Each section includes examples
+and small exercises to help you
+practice.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ pandas }\ImportTok{as}\NormalTok{ pd}
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ seaborn }\ImportTok{as}\NormalTok{ sns}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+
+\CommentTok{\# Set Seaborn style for plots}
+\CommentTok{\# sns.set(style="darkgrid")}
+\CommentTok{\# plt.style.use(\textquotesingle{}dark\_background\textquotesingle{})}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{Reading Data Files}
+
+Let\textquotesingle s start by reading a
+CSV file into a pandas DataFrame.
+We\textquotesingle ll use
+seaborn\textquotesingle s Titanic
+dataset for demonstration.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Read Titanic dataset from seaborn}
+\CommentTok{\# (In practice, use pd.read\_csv(\textquotesingle{}yourfile.csv\textquotesingle{}))}
+\NormalTok{df }\OperatorTok{=}\NormalTok{ sns.load\_dataset(}\StringTok{\textquotesingle{}titanic\textquotesingle{}}\NormalTok{)}
+\NormalTok{df.head()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived  pclass     sex   age  sibsp  parch     fare embarked  class  \
+0         0       3    male  22.0      1      0   7.2500        S  Third   
+1         1       1  female  38.0      1      0  71.2833        C  First   
+2         1       3  female  26.0      0      0   7.9250        S  Third   
+3         1       1  female  35.0      1      0  53.1000        S  First   
+4         0       3    male  35.0      0      0   8.0500        S  Third   
+
+     who  adult_male deck  embark_town alive  alone  
+0    man        True  NaN  Southampton    no  False  
+1  woman       False    C    Cherbourg   yes  False  
+2  woman       False  NaN  Southampton   yes   True  
+3  woman       False    C  Southampton   yes  False  
+4    man        True  NaN  Southampton    no   True
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 1]
+
+Read a CSV file (or use another seaborn
+dataset, e.g.,
+\textquotesingle iris\textquotesingle)
+into a DataFrame and display the first 5
+rows using
+\texttt{.\allowbreak{}head(\allowbreak{})}.
+
+\end{exbox}
+
+\subsection{Checking Column Types and
+DataFrame Info}
+
+It\textquotesingle s important to
+understand the structure and types of
+your data.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Check column types}
+\BuiltInTok{print}\NormalTok{(}\StringTok{\textquotesingle{}Column types:\textquotesingle{}}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(df.dtypes)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Column types:
+survived          int64
+pclass            int64
+sex              object
+age             float64
+sibsp             int64
+parch             int64
+fare            float64
+embarked         object
+class          category
+who              object
+adult_male         bool
+deck           category
+embark_town      object
+alive            object
+alone              bool
+dtype: object
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 2]
+
+Check dtypes of the iris dataset.
+
+\end{exbox}
+
+\subsection{Converting and Renaming
+Columns}
+
+You can convert column types and rename
+columns for clarity or analysis.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Convert \textquotesingle{}sex\textquotesingle{} to category}
+\NormalTok{df[}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{] }\OperatorTok{=}\NormalTok{ df[}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{].astype(}\StringTok{\textquotesingle{}category\textquotesingle{}}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Rename \textquotesingle{}fare\textquotesingle{} to \textquotesingle{}ticket\_price\textquotesingle{}}
+\NormalTok{df }\OperatorTok{=}\NormalTok{ df.rename(columns}\OperatorTok{=}\NormalTok{\{}\StringTok{\textquotesingle{}fare\textquotesingle{}}\NormalTok{: }\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{\})}
+\NormalTok{df}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived  pclass     sex   age  sibsp  parch  ticket_price embarked  \
+0           0       3    male  22.0      1      0        7.2500        S   
+1           1       1  female  38.0      1      0       71.2833        C   
+2           1       3  female  26.0      0      0        7.9250        S   
+3           1       1  female  35.0      1      0       53.1000        S   
+4           0       3    male  35.0      0      0        8.0500        S   
+..        ...     ...     ...   ...    ...    ...           ...      ...   
+886         0       2    male  27.0      0      0       13.0000        S   
+887         1       1  female  19.0      0      0       30.0000        S   
+888         0       3  female   NaN      1      2       23.4500        S   
+889         1       1    male  26.0      0      0       30.0000        C   
+890         0       3    male  32.0      0      0        7.7500        Q   
+
+      class    who  adult_male deck  embark_town alive  alone  
+0     Third    man        True  NaN  Southampton    no  False  
+1     First  woman       False    C    Cherbourg   yes  False  
+2     Third  woman       False  NaN  Southampton   yes   True  
+3     First  woman       False    C  Southampton   yes  False  
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 3]
+
+Convert the
+\textquotesingle species\textquotesingle{}
+column in the iris dataset to a category
+type and rename
+\textquotesingle sepal\_length\textquotesingle{}
+to
+\textquotesingle sepal\_len\textquotesingle.
+Show the first 5 rows.
+
+\end{exbox}
+
+\subsection{Accessing Columns and Rows
+(loc, iloc)}
+
+You can access columns and rows using
+label-based (\texttt{loc}) and
+integer-based (\texttt{iloc}) indexing.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Access a column}
+\NormalTok{df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].head()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+0    22.0
+1    38.0
+2    26.0
+3    35.0
+4    35.0
+Name: age, dtype: float64
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Access a row by label}
+\NormalTok{df.loc[}\DecValTok{0}\NormalTok{]}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived                  0
+pclass                    3
+sex                    male
+age                    22.0
+sibsp                     1
+parch                     0
+ticket_price           7.25
+embarked                  S
+class                 Third
+who                     man
+adult_male             True
+deck                    NaN
+embark_town     Southampton
+alive                    no
+alone                 False
+Name: 0, dtype: object
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Access a row by integer position}
+\NormalTok{df.iloc[}\DecValTok{0}\NormalTok{]}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived                  0
+pclass                    3
+sex                    male
+age                    22.0
+sibsp                     1
+parch                     0
+ticket_price           7.25
+embarked                  S
+class                 Third
+who                     man
+adult_male             True
+deck                    NaN
+embark_town     Southampton
+alive                    no
+alone                 False
+Name: 0, dtype: object
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Access a range of rows}
+\NormalTok{df.iloc[}\DecValTok{10}\NormalTok{:}\DecValTok{15}\NormalTok{]}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived  pclass     sex   age  sibsp  parch  ticket_price embarked  \
+10         1       3  female   4.0      1      1       16.7000        S   
+11         1       1  female  58.0      0      0       26.5500        S   
+12         0       3    male  20.0      0      0        8.0500        S   
+13         0       3    male  39.0      1      5       31.2750        S   
+14         0       3  female  14.0      0      0        7.8542        S   
+
+    class    who  adult_male deck  embark_town alive  alone  
+10  Third  child       False    G  Southampton   yes  False  
+11  First  woman       False    C  Southampton   yes   True  
+12  Third    man        True  NaN  Southampton    no   True  
+13  Third    man        True  NaN  Southampton    no  False  
+14  Third  child       False  NaN  Southampton    no   True
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 4]
+
+Use \texttt{loc} and \texttt{iloc} to
+select:
+
+\begin{itemize}
+\tightlist
+\item
+  The first 3 rows of the iris dataset
+\item
+  The
+  \textquotesingle sepal\_len\textquotesingle{}
+  and
+  \textquotesingle species\textquotesingle{}
+  columns for rows 5 to 10
+\end{itemize}
+
+\end{exbox}
+
+\subsection{Data Summary and Operations}
+
+You can quickly summarize your data and
+perform operations on columns or rows.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Summary statistics}
+\NormalTok{df.describe()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived      pclass         age       sibsp       parch  \
+count  891.000000  891.000000  714.000000  891.000000  891.000000   
+mean     0.383838    2.308642   29.699118    0.523008    0.381594   
+std      0.486592    0.836071   14.526497    1.102743    0.806057   
+min      0.000000    1.000000    0.420000    0.000000    0.000000   
+25%      0.000000    2.000000   20.125000    0.000000    0.000000   
+50%      0.000000    3.000000   28.000000    0.000000    0.000000   
+75%      1.000000    3.000000   38.000000    1.000000    0.000000   
+max      1.000000    3.000000   80.000000    8.000000    6.000000   
+
+       ticket_price  
+count    891.000000  
+mean      32.204208  
+std       49.693429  
+min        0.000000  
+25%        7.910400  
+50%       14.454200  
+75%       31.000000  
+[... output truncated ...]
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Operations on columns}
+\NormalTok{df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].mean(), df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].median(), df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].}\BuiltInTok{sum}\NormalTok{()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+(np.float64(29.69911764705882), np.float64(28.0), np.float64(21205.17))
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 5]
+
+Show the summary statistics for the iris
+dataset. What is the median of
+\textquotesingle sepal\_len\textquotesingle?
+What is the sum of
+\textquotesingle petal\_width\textquotesingle?
+
+\end{exbox}
+
+\subsection{Filtering and Dropping Data}
+
+You can filter data using boolean masks
+and drop rows or columns.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Filter: passengers older than 60}
+\NormalTok{df\_over60 }\OperatorTok{=}\NormalTok{ df[df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{] }\OperatorTok{\textgreater{}} \DecValTok{60}\NormalTok{]}
+\NormalTok{df\_over60.head()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived  pclass   sex   age  sibsp  parch  ticket_price embarked  \
+33          0       2  male  66.0      0      0       10.5000        S   
+54          0       1  male  65.0      0      1       61.9792        C   
+96          0       1  male  71.0      0      0       34.6542        C   
+116         0       3  male  70.5      0      0        7.7500        Q   
+170         0       1  male  61.0      0      0       33.5000        S   
+
+      class  who  adult_male deck  embark_town alive  alone  
+33   Second  man        True  NaN  Southampton    no   True  
+54    First  man        True    B    Cherbourg    no  False  
+96    First  man        True    A    Cherbourg    no   True  
+116   Third  man        True  NaN   Queenstown    no   True  
+170   First  man        True    B  Southampton    no   True
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Drop a column}
+\NormalTok{df\_dropped }\OperatorTok{=}\NormalTok{ df.drop(columns}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}embark\_town\textquotesingle{}}\NormalTok{])}
+\NormalTok{df\_dropped.head()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived  pclass     sex   age  sibsp  parch  ticket_price embarked  class  \
+0         0       3    male  22.0      1      0        7.2500        S  Third   
+1         1       1  female  38.0      1      0       71.2833        C  First   
+2         1       3  female  26.0      0      0        7.9250        S  Third   
+3         1       1  female  35.0      1      0       53.1000        S  First   
+4         0       3    male  35.0      0      0        8.0500        S  Third   
+
+     who  adult_male deck alive  alone  
+0    man        True  NaN    no  False  
+1  woman       False    C   yes  False  
+2  woman       False  NaN   yes   True  
+3  woman       False    C   yes  False  
+4    man        True  NaN    no   True
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Drop rows with missing values in \textquotesingle{}embarked\textquotesingle{}}
+\NormalTok{df\_no\_missing }\OperatorTok{=}\NormalTok{ df.dropna(subset}\OperatorTok{=}\NormalTok{[}\StringTok{\textquotesingle{}embarked\textquotesingle{}}\NormalTok{])}
+\NormalTok{df\_no\_missing.head()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived  pclass     sex   age  sibsp  parch  ticket_price embarked  class  \
+0         0       3    male  22.0      1      0        7.2500        S  Third   
+1         1       1  female  38.0      1      0       71.2833        C  First   
+2         1       3  female  26.0      0      0        7.9250        S  Third   
+3         1       1  female  35.0      1      0       53.1000        S  First   
+4         0       3    male  35.0      0      0        8.0500        S  Third   
+
+     who  adult_male deck  embark_town alive  alone  
+0    man        True  NaN  Southampton    no  False  
+1  woman       False    C    Cherbourg   yes  False  
+2  woman       False  NaN  Southampton   yes   True  
+3  woman       False    C  Southampton   yes  False  
+4    man        True  NaN  Southampton    no   True
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 6]
+
+Filter the iris dataset to only show
+rows where
+\textquotesingle sepal\_len\textquotesingle{}
+\textgreater{} 6. Drop the
+\textquotesingle species\textquotesingle{}
+column from the result.
+
+\end{exbox}
+
+\subsection{\texorpdfstring{Transforming
+Columns with
+\texttt{apply}}{Transforming Columns with }}
+
+You can use \texttt{apply} to transform
+or create new columns based on existing
+data.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Create a new column \textquotesingle{}age\_group\textquotesingle{} using apply}
+\KeywordTok{def}\NormalTok{ age\_group(age):}
+    \ControlFlowTok{if}\NormalTok{ age }\OperatorTok{\textless{}} \DecValTok{18}\NormalTok{:}
+        \ControlFlowTok{return} \StringTok{\textquotesingle{}child\textquotesingle{}}
+    \ControlFlowTok{elif}\NormalTok{ age }\OperatorTok{\textless{}} \DecValTok{60}\NormalTok{:}
+        \ControlFlowTok{return} \StringTok{\textquotesingle{}adult\textquotesingle{}}
+    \ControlFlowTok{else}\NormalTok{:}
+        \ControlFlowTok{return} \StringTok{\textquotesingle{}senior\textquotesingle{}}
+\NormalTok{df[}\StringTok{\textquotesingle{}age\_group\textquotesingle{}}\NormalTok{] }\OperatorTok{=}\NormalTok{ df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{].}\BuiltInTok{apply}\NormalTok{(age\_group)}
+\NormalTok{df[[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}age\_group\textquotesingle{}}\NormalTok{]].head()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+age age_group
+0  22.0     adult
+1  38.0     adult
+2  26.0     adult
+3  35.0     adult
+4  35.0     adult
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 7]
+
+Create a new column in the iris dataset
+called
+\textquotesingle petal\_area\textquotesingle{}
+that is the product of
+\textquotesingle petal\_length\textquotesingle{}
+and
+\textquotesingle petal\_width\textquotesingle.
+Show the first 5 rows.
+
+\end{exbox}
+
+\subsection{Aggregation and GroupBy}
+
+You can aggregate data by groups using
+\texttt{groupby} and aggregation
+functions.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Average ticket price by class}
+\NormalTok{df.groupby(}\StringTok{\textquotesingle{}class\textquotesingle{}}\NormalTok{)[}\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{].mean()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+class
+First     84.154687
+Second    20.662183
+Third     13.675550
+Name: ticket_price, dtype: float64
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Count of passengers by age group and class}
+\NormalTok{df.groupby([}\StringTok{\textquotesingle{}age\_group\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}class\textquotesingle{}}\NormalTok{]).size()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+age_group  class 
+adult      First     157
+           Second    146
+           Third     272
+child      First      12
+           Second     23
+           Third      78
+senior     First      47
+           Second     15
+           Third     141
+dtype: int64
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 8]
+
+Group the iris dataset by
+\textquotesingle species\textquotesingle{}
+and calculate the mean of
+\textquotesingle petal\_area\textquotesingle{}
+for each species.
+
+\end{exbox}
+
+\subsection{Stacking, Unstacking, and
+Pivot Tables}
+
+You can reshape your data using
+stacking, unstacking, and pivot tables.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Pivot table: average ticket price by class and sex}
+\NormalTok{pivot }\OperatorTok{=}\NormalTok{ df.pivot\_table(values}\OperatorTok{=}\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{, index}\OperatorTok{=}\StringTok{\textquotesingle{}class\textquotesingle{}}\NormalTok{, columns}\OperatorTok{=}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{, aggfunc}\OperatorTok{=}\StringTok{\textquotesingle{}mean\textquotesingle{}}\NormalTok{)}
+\NormalTok{pivot}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+sex         female       male
+class                        
+First   106.125798  67.226127
+Second   21.970121  19.741782
+Third    16.118810  12.661633
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Stack example}
+\NormalTok{stacked }\OperatorTok{=}\NormalTok{ pivot.stack()}
+\NormalTok{stacked}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+class   sex   
+First   female    106.125798
+        male       67.226127
+Second  female     21.970121
+        male       19.741782
+Third   female     16.118810
+        male       12.661633
+dtype: float64
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Unstack back}
+\NormalTok{unstacked }\OperatorTok{=}\NormalTok{ stacked.unstack()}
+\NormalTok{unstacked}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+sex         female       male
+class                        
+First   106.125798  67.226127
+Second   21.970121  19.741782
+Third    16.118810  12.661633
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{exbox}[Exercise 9]
+
+Create a pivot table for the iris
+dataset showing the mean
+\textquotesingle petal\_area\textquotesingle{}
+for each combination of
+\textquotesingle species\textquotesingle{}
+and
+\textquotesingle sepal\_len\textquotesingle{}
+rounded down to the nearest integer.
+
+\end{exbox}
+
+\subsection{Seaborn Plotting}
+
+Now let\textquotesingle s visualize our
+data using seaborn.
+We\textquotesingle ll cover histograms,
+boxplots, scatter plots, bar charts, and
+line plots.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Histogram of ages}
+\NormalTok{sns.histplot(df[}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{], bins}\OperatorTok{=}\DecValTok{20}\NormalTok{)}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Age Distribution\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch1_001.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Line plot: average ticket price by age}
+\NormalTok{df\_age }\OperatorTok{=}\NormalTok{ df.groupby(}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{)[}\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{].mean().reset\_index()}
+\NormalTok{sns.lineplot(data}\OperatorTok{=}\NormalTok{df\_age, x}\OperatorTok{=}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Average Ticket Price by Age\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch1_002.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Bar chart: average ticket price by class}
+\NormalTok{sns.barplot(data}\OperatorTok{=}\NormalTok{df, x}\OperatorTok{=}\StringTok{\textquotesingle{}class\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{, estimator}\OperatorTok{=}\NormalTok{np.mean)}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Average Ticket Price by Class\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch1_003.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Scatter plot: age vs ticket price}
+\NormalTok{sns.scatterplot(data}\OperatorTok{=}\NormalTok{df, x}\OperatorTok{=}\StringTok{\textquotesingle{}age\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{, hue}\OperatorTok{=}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Age vs Ticket Price by Sex\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch1_004.png}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Boxplot of ticket price by class}
+\NormalTok{sns.boxplot(data}\OperatorTok{=}\NormalTok{df, x}\OperatorTok{=}\StringTok{\textquotesingle{}class\textquotesingle{}}\NormalTok{, y}\OperatorTok{=}\StringTok{\textquotesingle{}ticket\_price\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Ticket Price by Class\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch1_005.png}
+
+\begin{exbox}[Exercise 10]
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Plot a histogram of
+  \textquotesingle petal\_area\textquotesingle{}
+  for the iris dataset.
+\item
+  Create a boxplot of
+  \textquotesingle sepal\_len\textquotesingle{}
+  by
+  \textquotesingle species\textquotesingle.
+\item
+  Make a scatter plot of
+  \textquotesingle sepal\_len\textquotesingle{}
+  vs
+  \textquotesingle petal\_width\textquotesingle,
+  colored by
+  \textquotesingle species\textquotesingle.
+\item
+  Plot the mean
+  \textquotesingle petal\_area\textquotesingle{}
+  by
+  \textquotesingle species\textquotesingle{}
+  as a bar chart.
+\item
+  Plot the mean
+  \textquotesingle sepal\_len\textquotesingle{}
+  by
+  \textquotesingle species\textquotesingle{}
+  as a line plot.
+\end{enumerate}
+
+\end{exbox}
+
+\subsection{Cross-Tabulation (Crosstab)
+and Heatmaps}
+
+\textbf{Cross-tabulation}
+(\texttt{pd.\allowbreak{}crosstab})
+creates a frequency table showing how
+often combinations of categorical
+variables occur together. This is
+essential for:
+
+\begin{itemize}
+\tightlist
+\item
+  Understanding relationships between
+  categorical variables
+\item
+  Preparing data for chi-square tests
+\item
+  Identifying patterns in categorical
+  data
+\end{itemize}
+
+\textbf{Key parameters:}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{index}: Row variable
+\item
+  \texttt{columns}: Column variable
+\item
+  \texttt{margins}: Add row/column
+  totals
+\item
+  \texttt{normalize}: Convert to
+  proportions
+  (\textquotesingle index\textquotesingle,
+  \textquotesingle columns\textquotesingle,
+  \textquotesingle all\textquotesingle)
+\end{itemize}
+
+Combined with
+\texttt{sns.\allowbreak{}heatmap(\allowbreak{})},
+crosstabs provide powerful visual
+insights into categorical relationships.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Basic crosstab: frequency counts using Titanic data}
+\CommentTok{\# Crosstab of survival by passenger class}
+\NormalTok{crosstab\_counts }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{])}
+\NormalTok{crosstab\_counts}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived    0    1
+pclass            
+1          80  136
+2          97   87
+3         372  119
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Crosstab of sex by passenger class}
+\NormalTok{crosstab\_sex\_class }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}sex\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{])}
+\NormalTok{crosstab\_sex\_class}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+pclass    1    2    3
+sex                  
+female   94   76  144
+male    122  108  347
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Crosstab with margins (totals)}
+\NormalTok{crosstab\_margins }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{], margins}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+\NormalTok{crosstab\_margins}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived    0    1  All
+pclass                 
+1          80  136  216
+2          97   87  184
+3         372  119  491
+All       549  342  891
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Normalized crosstab (proportions by row)}
+\NormalTok{crosstab\_norm }\OperatorTok{=}\NormalTok{ pd.crosstab(df[}\StringTok{\textquotesingle{}pclass\textquotesingle{}}\NormalTok{], df[}\StringTok{\textquotesingle{}survived\textquotesingle{}}\NormalTok{], normalize}\OperatorTok{=}\StringTok{\textquotesingle{}index\textquotesingle{}}\NormalTok{)}
+\NormalTok{crosstab\_norm}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+survived         0         1
+pclass                      
+1         0.370370  0.629630
+2         0.527174  0.472826
+3         0.757637  0.242363
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize crosstab with heatmap}
+\NormalTok{plt.figure(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{8}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+\NormalTok{sns.heatmap(crosstab\_counts, annot}\OperatorTok{=}\VariableTok{True}\NormalTok{, fmt}\OperatorTok{=}\StringTok{\textquotesingle{}d\textquotesingle{}}\NormalTok{, cmap}\OperatorTok{=}\StringTok{\textquotesingle{}Blues\textquotesingle{}}\NormalTok{, cbar\_kws}\OperatorTok{=}\NormalTok{\{}\StringTok{\textquotesingle{}label\textquotesingle{}}\NormalTok{: }\StringTok{\textquotesingle{}Count\textquotesingle{}}\NormalTok{\})}
+\NormalTok{plt.title(}\StringTok{\textquotesingle{}Crosstab Heatmap: Passenger Class vs Survival\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.xlabel(}\StringTok{\textquotesingle{}Survived\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.ylabel(}\StringTok{\textquotesingle{}Passenger Class\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch1_006.png}
+
+\begin{exbox}[Exercise 11: Cross-Tabulation (using iris dataset)]
+
+\textbf{11.1} Create a new categorical
+column \texttt{sepal\_\allowbreak{}size}
+by binning
+\texttt{sepal\_\allowbreak{}len} into 3
+categories (Small, Medium, Large).
+
+\textbf{11.2} Create a crosstab between
+\texttt{species} and
+\texttt{sepal\_\allowbreak{}size}.
+
+\textbf{11.3} Create a normalized
+crosstab (by columns) and visualize it
+as a heatmap.
+
+\end{exbox}
+
+\section{Project: Gene Expression Data
+Analysis}
+
+\subsection{Project Overview}
+
+In this project, you will perform a
+\textbf{complete Exploratory Data
+Analysis (EDA)} of a gene expression
+dataset. The dataset simulates
+real-world gene expression data with
+common challenges.
+
+\subsubsection{Dataset Characteristics:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Two genes} (\texttt{gene1},
+  \texttt{gene2}) with expression values
+  that may contain:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{Dropout events} (zeros) -
+    common in single-cell RNA-seq data
+  \item
+    \textbf{Missing values (NaN)} - due
+    to technical failures or quality
+    filtering
+  \item
+    \textbf{Outliers} - extreme
+    expression values
+  \end{itemize}
+\item
+  \textbf{Three categorical variables}
+  (\texttt{cat1}, \texttt{cat2},
+  \texttt{cat3}) representing different
+  sample annotations
+\item
+  \textbf{Hidden population structure}
+  to discover through analysis
+\end{itemize}
+
+\subsubsection{EDA Objectives:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Data Loading \& Inspection}:
+  Understand the structure and
+  dimensions of the data
+\item
+  \textbf{Missing Value Analysis}:
+  Identify and quantify NaN values
+  overall and by categories
+\item
+  \textbf{Summary Statistics}: Compute
+  central tendency, dispersion, and
+  distribution shape metrics
+\item
+  \textbf{Distribution Visualization}:
+  Histograms to understand gene
+  expression distributions
+\item
+  \textbf{Categorical Analysis}:
+  Barplots to examine sample
+  distribution across categories
+\item
+  \textbf{Comparative Analysis}:
+  Boxplots and violin plots to compare
+  gene expression across groups
+\item
+  \textbf{Relationship Exploration}:
+  Scatter plots to visualize gene-gene
+  correlations by categories
+\end{enumerate}
+
+\subsubsection{Tools You Will Use:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{pandas}: Data manipulation and
+  summary statistics
+\item
+  \textbf{seaborn}: Statistical
+  visualization (primary plotting
+  library)
+\item
+  \textbf{matplotlib}: Plot
+  customization
+\item
+  \textbf{scipy.stats}: Statistical
+  metrics (skewness, kurtosis)
+\end{itemize}
+
+\subsubsection{Instructions:}
+
+\begin{itemize}
+\tightlist
+\item
+  Complete each code cell marked with
+  \texttt{\# YOUR CODE HERE}
+\item
+  Answer the reflection questions in the
+  markdown cells
+\item
+  Run all cells to verify your code
+  works correctly
+\end{itemize}
+
+\subsection{Setup and Data Loading}
+
+\subsubsection{Your Task:}
+
+\begin{itemize}
+\tightlist
+\item
+  Import the required libraries:
+  \texttt{pandas}, \texttt{numpy},
+  \texttt{seaborn},
+  \texttt{matplotlib.\allowbreak{}pyplot},
+  and \texttt{scipy.\allowbreak{}stats}
+\item
+  Set seaborn style to "whitegrid"
+\item
+  Set figure size to {[}10, 6{]}
+\item
+  Load the dataset from
+  "gene\_expression\_data.csv" into a
+  DataFrame called
+  \texttt{df\_\allowbreak{}analysis}
+\item
+  Print the shape of the dataset
+\end{itemize}
+
+\subsubsection{Libraries to import:}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{pandas} as \texttt{pd}:
+  DataFrame operations and CSV reading
+\item
+  \texttt{numpy} as \texttt{np}:
+  Numerical operations
+\item
+  \texttt{seaborn} as \texttt{sns}:
+  Statistical visualization
+\item
+  \texttt{matplotlib.\allowbreak{}pyplot}
+  as \texttt{plt}: Plot customization
+\item
+  \texttt{stats} from \texttt{scipy}:
+  Statistical functions
+\end{itemize}
+
+\subsection{Missing Value Analysis (NaN
+Detection)}
+
+\subsubsection{Why check for missing
+values?}
+
+Missing data is common in gene
+expression datasets due to:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Technical dropouts}:
+  Low-abundance transcripts may not be
+  detected
+\item
+  \textbf{Quality filtering}:
+  Poor-quality measurements are often
+  set to NaN
+\item
+  \textbf{Sample processing issues}:
+  Some samples may have incomplete data
+\end{itemize}
+
+\subsubsection{Your Tasks:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Task 2a}: Check total NaN
+  values per column using
+  \texttt{.\allowbreak{}isna(\allowbreak{}).\allowbreak{}sum(\allowbreak{})}
+\item
+  \textbf{Task 2b}: Calculate percentage
+  of NaN values per column
+\item
+  \textbf{Task 2c}: Check NaN values
+  grouped by each categorical variable
+  (cat1, cat2, cat3)
+\end{enumerate}
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{df.\allowbreak{}isna(\allowbreak{}).\allowbreak{}sum(\allowbreak{})}
+  to count NaN per column
+\item
+  Use
+  \texttt{df.\allowbreak{}groupby(\allowbreak{}\textquotesingle{}column\textquotesingle{})[\allowbreak{}[\allowbreak{}\textquotesingle{}gene1\textquotesingle{},\allowbreak{} \textquotesingle{}gene2\textquotesingle{}]].\allowbreak{}apply(\allowbreak{}lambda x: x.\allowbreak{}isna(\allowbreak{}).\allowbreak{}sum(\allowbreak{}))}
+  for grouped counts
+\end{itemize}
+
+\subsubsection{Reflection Question 2:}
+
+\textbf{After running the cells above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Which column has the most missing
+  values?
+\item
+  Are NaN values evenly distributed
+  across categories, or concentrated in
+  specific groups?
+\item
+  What might cause this pattern of
+  missing data?
+\end{enumerate}
+
+\subsection{Comprehensive Summary
+Statistics}
+
+\subsubsection{Central Tendency
+Measures:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Mean}: Average expression
+  value - sensitive to outliers
+\item
+  \textbf{Median}: Middle value - robust
+  to outliers, useful for skewed
+  distributions
+\item
+  \textbf{Mode}: Most frequent value -
+  indicates common expression levels
+\end{itemize}
+
+\subsubsection{Dispersion Measures:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Standard Deviation (Std)}:
+  Spread around the mean
+\item
+  \textbf{Variance}: Squared spread
+  (Std²)
+\item
+  \textbf{Interquartile Range (IQR)}:
+  Range between 25th and 75th
+  percentiles
+\end{itemize}
+
+\subsubsection{Distribution Shape:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Skewness}: Asymmetry of
+  distribution (positive = right tail,
+  negative = left tail)
+\item
+  \textbf{Kurtosis}: "Tailedness" of
+  distribution (positive = heavy tails)
+\end{itemize}
+
+\subsubsection{Your Task:}
+
+Create a summary statistics DataFrame
+containing: Mean, Median, Mode, Std,
+Variance, Min, Q1, Q2, Q3, Max, IQR,
+Skewness, Kurtosis for both genes.
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Import \texttt{kurtosis} and
+  \texttt{skew} from
+  \texttt{scipy.\allowbreak{}stats}
+\item
+  Use
+  \texttt{.\allowbreak{}dropna(\allowbreak{})}
+  before calculating statistics
+\item
+  Use
+  \texttt{.\allowbreak{}mean(\allowbreak{})},
+  \texttt{.\allowbreak{}median(\allowbreak{})},
+  \texttt{.\allowbreak{}mode(\allowbreak{})},
+  \texttt{.\allowbreak{}std(\allowbreak{})},
+  \texttt{.\allowbreak{}var(\allowbreak{})},
+  \texttt{.\allowbreak{}min(\allowbreak{})},
+  \texttt{.\allowbreak{}max(\allowbreak{})},
+  \texttt{.\allowbreak{}quantile(\allowbreak{})}
+\end{itemize}
+
+\subsubsection{Reflection Question 3:}
+
+\textbf{After running the cell above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Is the mean larger or smaller than the
+  median for each gene? What does this
+  indicate about the distribution?
+\item
+  What does the skewness value tell you
+  about the data?
+\item
+  Are there potential outliers based on
+  the Min/Max compared to the IQR?
+\end{enumerate}
+
+\subsection{Histograms: Gene Expression
+Distributions}
+
+\subsubsection{Purpose:}
+
+Histograms reveal the \textbf{shape of
+data distribution} by grouping values
+into bins.
+
+\subsubsection{What to look for:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Unimodal vs Multimodal}:
+  Single peak vs multiple peaks
+\item
+  \textbf{Skewness}: Is the distribution
+  symmetric or skewed?
+\item
+  \textbf{Zero inflation}: Many zeros
+  (dropout)
+\item
+  \textbf{Outliers}: Extreme values
+  isolated from the main distribution
+\end{itemize}
+
+\subsubsection{Your Task:}
+
+Create histograms for gene1 and gene2
+using
+\texttt{sns.\allowbreak{}histplot(\allowbreak{})}:
+
+\begin{itemize}
+\tightlist
+\item
+  Use 50 bins and enable KDE (kernel
+  density estimation)
+\item
+  Add vertical lines for mean (red,
+  dashed) and median (green, dashed)
+\item
+  Add proper labels, titles, and legends
+\end{itemize}
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{sns.\allowbreak{}histplot(\allowbreak{}data=\allowbreak{}df,\allowbreak{} x=\allowbreak{}\textquotesingle{}column\textquotesingle{},\allowbreak{} bins=\allowbreak{}50,\allowbreak{} kde=\allowbreak{}True,\allowbreak{} ax=\allowbreak{}ax)}
+\item
+  Use
+  \texttt{ax.\allowbreak{}axvline(\allowbreak{}value,\allowbreak{} color=\allowbreak{}\textquotesingle{}red\textquotesingle{},\allowbreak{} linestyle=\allowbreak{}\textquotesingle{}--\textquotesingle{},\allowbreak{} label=\allowbreak{}\textquotesingle{}label\textquotesingle{})}
+\end{itemize}
+
+\subsubsection{Reflection Question 4:}
+
+\textbf{After running the cell above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Is the distribution unimodal or
+  multimodal? What might multiple peaks
+  indicate?
+\item
+  Where is the mean relative to the
+  median? What type of skew does this
+  suggest?
+\item
+  Do you see any visible outliers or
+  zero inflation?
+\end{enumerate}
+
+\subsection{Barplots: Categorical
+Variable Distributions}
+
+\subsubsection{Purpose:}
+
+Barplots display \textbf{counts} for
+each category, helping understand:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Sample distribution}: Are
+  categories balanced or imbalanced?
+\item
+  \textbf{Class sizes}: Important for
+  statistical power in group comparisons
+\end{itemize}
+
+\subsubsection{Your Task:}
+
+Create barplots for cat1, cat2, and cat3
+using
+\texttt{sns.\allowbreak{}countplot(\allowbreak{})}:
+
+\begin{itemize}
+\tightlist
+\item
+  Use different color palettes for each
+  (e.g.,
+  \textquotesingle Set2\textquotesingle,
+  \textquotesingle Set3\textquotesingle,
+  \textquotesingle pastel\textquotesingle)
+\item
+  Add count labels on top of each bar
+  using
+  \texttt{ax.\allowbreak{}bar\_\allowbreak{}label(\allowbreak{})}
+\item
+  Add proper labels and titles
+\end{itemize}
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{sns.\allowbreak{}countplot(\allowbreak{}data=\allowbreak{}df,\allowbreak{} x=\allowbreak{}\textquotesingle{}column\textquotesingle{},\allowbreak{} ax=\allowbreak{}ax,\allowbreak{} palette=\allowbreak{}\textquotesingle{}Set2\textquotesingle{})}
+\item
+  Use
+  \texttt{for container in ax.\allowbreak{}containers: ax.\allowbreak{}bar\_\allowbreak{}label(\allowbreak{}container)}
+\end{itemize}
+
+\subsubsection{Reflection Question 5:}
+
+\textbf{After running the cell above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Are the categories balanced (similar
+  sample sizes)?
+\item
+  Which category in cat3 has the
+  smallest sample size?
+\item
+  Could imbalanced categories affect
+  your analysis? How?
+\end{enumerate}
+
+\subsection{Boxplots: Comparing Gene
+Expression Across Categories}
+
+\subsubsection{Purpose:}
+
+Boxplots provide a \textbf{5-number
+summary} for each group:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Box}: Interquartile range
+  (IQR) - middle 50\% of data
+\item
+  \textbf{Line inside box}: Median (Q2)
+\item
+  \textbf{Whiskers}: Extend to 1.5×IQR
+  from the box
+\item
+  \textbf{Points beyond whiskers}:
+  Potential outliers
+\end{itemize}
+
+\subsubsection{Your Task:}
+
+Create boxplots comparing gene
+expression by each categorical variable:
+
+\begin{itemize}
+\tightlist
+\item
+  Create 2 subplots for each category
+  (one for gene1, one for gene2)
+\item
+  Use
+  \texttt{sns.\allowbreak{}boxplot(\allowbreak{})}
+  with appropriate palettes
+\item
+  Add proper labels and titles
+\end{itemize}
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{sns.\allowbreak{}boxplot(\allowbreak{}data=\allowbreak{}df,\allowbreak{} x=\allowbreak{}\textquotesingle{}category\textquotesingle{},\allowbreak{} y=\allowbreak{}\textquotesingle{}gene\textquotesingle{},\allowbreak{} ax=\allowbreak{}ax,\allowbreak{} palette=\allowbreak{}\textquotesingle{}Set2\textquotesingle{})}
+\end{itemize}
+
+\subsubsection{Reflection Question 6:}
+
+\textbf{After running the cells above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Which categorical variable shows the
+  clearest separation in gene
+  expression?
+\item
+  Are there visible outliers? In which
+  groups?
+\item
+  Do the boxes overlap between
+  categories? What does this suggest
+  about group differences?
+\end{enumerate}
+
+\subsection{Violin Plots: Full
+Distribution Visualization by
+Categories}
+
+\subsubsection{Purpose:}
+
+Violin plots combine \textbf{boxplots}
+with \textbf{kernel density estimation}
+to show:
+
+\begin{itemize}
+\tightlist
+\item
+  The full \textbf{shape of the
+  distribution}
+\item
+  \textbf{Multimodality}: Multiple peaks
+  indicate subpopulations
+\item
+  \textbf{Density}: Wider sections =
+  more observations at that value
+\end{itemize}
+
+\subsubsection{Advantages over
+Boxplots:}
+
+\begin{itemize}
+\tightlist
+\item
+  Reveal distribution shapes that
+  boxplots hide
+\item
+  Show bimodal or multimodal
+  distributions clearly
+\end{itemize}
+
+\subsubsection{Your Task:}
+
+Create violin plots for gene expression
+by each categorical variable:
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{sns.\allowbreak{}violinplot(\allowbreak{})}
+  with
+  \texttt{inner=\allowbreak{}\textquotesingle{}box\textquotesingle{}}
+  to show the quartiles
+\item
+  Use different palettes for each
+  category
+\end{itemize}
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{sns.\allowbreak{}violinplot(\allowbreak{}data=\allowbreak{}df,\allowbreak{} x=\allowbreak{}\textquotesingle{}category\textquotesingle{},\allowbreak{} y=\allowbreak{}\textquotesingle{}gene\textquotesingle{},\allowbreak{} ax=\allowbreak{}ax,\allowbreak{} palette=\allowbreak{}\textquotesingle{}Set2\textquotesingle{},\allowbreak{} inner=\allowbreak{}\textquotesingle{}box\textquotesingle{})}
+\end{itemize}
+
+\subsubsection{Reflection Question 7:}
+
+\textbf{After running the cells above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Do any violins show multiple peaks
+  (multimodality)? What might this
+  indicate?
+\item
+  How do the violin shapes differ
+  between categories?
+\item
+  What additional information do violin
+  plots provide compared to boxplots?
+\end{enumerate}
+
+\subsection{Scatter Plots: Gene-Gene
+Relationships by Categories}
+
+\subsubsection{Purpose:}
+
+Scatter plots reveal the
+\textbf{relationship between two
+continuous variables} while using color
+to encode categorical information.
+
+\subsubsection{What to look for:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Correlation}: Positive slope =
+  genes co-expressed
+\item
+  \textbf{Clusters}: Separate point
+  clouds may indicate distinct
+  populations
+\item
+  \textbf{Color separation}: If colors
+  cluster together, the category
+  explains gene expression patterns
+\item
+  \textbf{Outliers}: Isolated points far
+  from the main cloud
+\end{itemize}
+
+\subsubsection{Your Task:}
+
+Create scatter plots of gene1 vs gene2,
+colored by each categorical variable:
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{sns.\allowbreak{}scatterplot(\allowbreak{})}
+  with \texttt{hue} parameter
+\item
+  Use different palettes for each
+  category
+\item
+  Set
+  \texttt{alpha=\allowbreak{}0.\allowbreak{}6}
+  for transparency
+\end{itemize}
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{sns.\allowbreak{}scatterplot(\allowbreak{}data=\allowbreak{}df,\allowbreak{} x=\allowbreak{}\textquotesingle{}gene1\textquotesingle{},\allowbreak{} y=\allowbreak{}\textquotesingle{}gene2\textquotesingle{},\allowbreak{} hue=\allowbreak{}\textquotesingle{}category\textquotesingle{},\allowbreak{} palette=\allowbreak{}\textquotesingle{}Set1\textquotesingle{},\allowbreak{} alpha=\allowbreak{}0.\allowbreak{}6)}
+\end{itemize}
+
+\subsubsection{Pairplot: All
+Relationships at Once}
+
+\subsubsection{Your Task:}
+
+Create a pairplot using
+\texttt{sns.\allowbreak{}pairplot(\allowbreak{})}:
+
+\begin{itemize}
+\tightlist
+\item
+  Select only gene1, gene2, and cat1
+  columns
+\item
+  Use
+  \texttt{hue=\allowbreak{}\textquotesingle{}cat1\textquotesingle{}}
+  to color by category
+\item
+  Set
+  \texttt{diag\_\allowbreak{}kind=\allowbreak{}\textquotesingle{}kde\textquotesingle{}}
+  for density on diagonal
+\end{itemize}
+
+\subsubsection{Reflection Question 8:}
+
+\textbf{After running the cells above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Are gene1 and gene2 positively or
+  negatively correlated?
+\item
+  Which categorical variable best
+  separates the data into distinct
+  clusters?
+\item
+  Are there any outliers visible in the
+  scatter plots? Describe them.
+\end{enumerate}
+
+\subsection{Heatmaps: Relationships
+Between Categorical Variables}
+
+\subsubsection{Purpose:}
+
+Heatmaps visualize
+\textbf{cross-tabulations (contingency
+tables)} between categorical variables,
+revealing:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Co-occurrence patterns}: How
+  categories from different variables
+  relate to each other
+\item
+  \textbf{Conditional distributions}:
+  Given one category, which other
+  categories are most common?
+\item
+  \textbf{Hidden structure}:
+  Relationships that might indicate
+  underlying population structure
+\end{itemize}
+
+\subsubsection{Creating
+Cross-tabulations:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{pd.\allowbreak{}crosstab(\allowbreak{})}}:
+  Creates a frequency table counting
+  observations for each combination
+\item
+  \textbf{Normalization options}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \texttt{normalize=\allowbreak{}\textquotesingle{}index\textquotesingle{}}
+    → row percentages (each row sums to
+    1)
+  \item
+    \texttt{normalize=\allowbreak{}\textquotesingle{}columns\textquotesingle{}}
+    → column percentages (each column
+    sums to 1)
+  \end{itemize}
+\end{itemize}
+
+\subsubsection{Your Tasks:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Create a crosstab between cat1 and
+  cat2
+\item
+  Create a crosstab between cat1 and
+  cat3
+\item
+  Create a crosstab between cat2 and
+  cat3
+\item
+  Create normalized heatmaps to show
+  proportions
+\end{enumerate}
+
+\subsubsection{Hints:}
+
+\begin{itemize}
+\tightlist
+\item
+  Use
+  \texttt{pd.\allowbreak{}crosstab(\allowbreak{}df[\allowbreak{}\textquotesingle{}cat1\textquotesingle{}],\allowbreak{} df[\allowbreak{}\textquotesingle{}cat2\textquotesingle{}])}
+  to create contingency table
+\item
+  Use
+  \texttt{sns.\allowbreak{}heatmap(\allowbreak{}crosstab,\allowbreak{} annot=\allowbreak{}True,\allowbreak{} fmt=\allowbreak{}\textquotesingle{}d\textquotesingle{},\allowbreak{} cmap=\allowbreak{}\textquotesingle{}Blues\textquotesingle{})}
+  for count heatmap
+\item
+  For percentages use
+  \texttt{fmt=\allowbreak{}\textquotesingle{}.\allowbreak{}2\%\textquotesingle{}}
+  instead of
+  \texttt{fmt=\allowbreak{}\textquotesingle{}d\textquotesingle{}}
+\end{itemize}
+
+\subsubsection{Task 9d: Normalized
+Heatmaps (Proportions)}
+
+Normalizing helps interpret
+\textbf{conditional probabilities}:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Row-normalized
+  (\texttt{normalize=\allowbreak{}\textquotesingle{}index\textquotesingle{}})}:
+  "Given cat1=TypeA, what proportion are
+  in each cat3 category?"
+\item
+  \textbf{Column-normalized
+  (\texttt{normalize=\allowbreak{}\textquotesingle{}columns\textquotesingle{}})}:
+  "Given cat3=SubtypeA, what proportion
+  are TypeA vs TypeB?"
+\end{itemize}
+
+\subsubsection{Reflection Question 9:}
+
+\textbf{After running the cells above,
+answer the following:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Which pairs of categorical variables
+  show the strongest association
+  (non-uniform distribution)?
+\item
+  Looking at cat1 vs cat3: Is there a
+  clear mapping between cat1 categories
+  and cat3 categories?
+\item
+  What does the normalized heatmap
+  reveal that the raw count heatmap
+  doesn\textquotesingle t?
+\item
+  Based on these heatmaps, do you think
+  the categorical variables might be
+  related to hidden population
+  structure?
+\end{enumerate}
+
+\subsection{EDA Summary - Your
+Conclusions}
+
+\subsubsection{Your Task:}
+
+Based on all the analyses you performed,
+write a summary of your key findings.
+
+\textbf{Data Quality Assessment:}
+
+\begin{itemize}
+\tightlist
+\item
+  What did you find about missing values
+  (NaN)?
+\item
+  Were there outliers? How severe?
+\item
+  Was there zero inflation in the data?
+\end{itemize}
+
+\textbf{Distribution Characteristics:}
+
+\begin{itemize}
+\tightlist
+\item
+  How would you describe the
+  distribution of gene1 and gene2?
+\item
+  Were the distributions skewed? In
+  which direction?
+\item
+  Was there evidence of multimodality
+  (multiple peaks)?
+\end{itemize}
+
+\textbf{Categorical Patterns:}
+
+\begin{itemize}
+\tightlist
+\item
+  Which categorical variable (cat1,
+  cat2, or cat3) shows the clearest
+  relationship with gene expression?
+\item
+  Which categories have the
+  highest/lowest gene expression?
+\item
+  Were there any surprising patterns?
+\end{itemize}
+
+\textbf{Categorical Relationships (from
+Heatmaps):}
+
+\begin{itemize}
+\tightlist
+\item
+  Which pairs of categorical variables
+  are most strongly associated?
+\item
+  Do the heatmaps suggest any hidden
+  structure in the data?
+\item
+  How might these relationships help
+  explain the gene expression patterns?
+\end{itemize}
+
+\textbf{Gene Correlation:}
+
+\begin{itemize}
+\tightlist
+\item
+  Are gene1 and gene2 correlated?
+  Positive or negative?
+\item
+  Does the correlation differ by
+  category?
+\item
+  What might this correlation mean
+  biologically?
+\end{itemize}
+
+\textbf{Recommended Next Steps:}
+
+\begin{itemize}
+\tightlist
+\item
+  What further analyses would you
+  recommend?
+\item
+  Should outliers be removed or kept?
+\item
+  Would statistical tests help confirm
+  your observations?
+\end{itemize}
+
+\begin{exbox}[Practice material in the repository]
+The exercises above, with complete solutions, are in these notebooks:
+\begin{itemize}
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/1.%20Data%20Exploration%20and%20Description/exercises_pandas_seaborn_tutorial.ipynb}{\texttt{exercises\_pandas\_seaborn\_tutorial.ipynb}} (exercises; solved version available)
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/1.%20Data%20Exploration%20and%20Description/project_gene_expression.ipynb}{\texttt{project\_gene\_expression.ipynb}} (exercises; solved version available)
+\end{itemize}
+\end{exbox}

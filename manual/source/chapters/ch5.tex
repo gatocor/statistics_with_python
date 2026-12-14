@@ -1,0 +1,1428 @@
+\chapter{Estimation, Confidence Intervals and Error Propagation}
+\label{ch:5}
+
+\begin{keybox}[Questions this chapter answers]
+\begin{itemize}
+\item What is the best estimate to describe my data, and how uncertain is that estimate?
+\end{itemize}
+\end{keybox}
+
+\section{Concepts}
+
+\subsection{Motivation}
+
+We assume that our data were produced by
+a probability distribution: for example,
+the heights of people can be described
+by a normal distribution. If we measure
+the heights of many people, two
+questions arise. How can we recover the
+parameters of the distribution from the
+data? And how much can we trust those
+values?
+
+\subsection{Point estimates and
+estimators}
+
+An \textbf{estimator} is a rule that
+turns a sample into a guess of a
+parameter (for example, the sample mean
+\(\bar{x} = \frac{1}{n}\sum_i x_i\) as
+an estimator of the population mean
+\(\mu\)); the number it produces for a
+given sample is a \textbf{point
+estimate}. Good estimators are close to
+the true value on average (low bias) and
+do not fluctuate much from sample to
+sample (low variance). Maximum
+likelihood estimation and robust
+estimators are described in Appendix A.
+
+\subsection{Law of large numbers}
+
+The \textbf{law of large numbers} states
+that the sample mean converges to the
+expectation of the distribution as the
+sample size grows. Since many estimators
+are built from sample means, this
+convergence is behind most of the
+estimators you will meet.
+
+\subsection{Confidence intervals}
+
+A point estimate alone does not say how
+uncertain it is. A \textbf{confidence
+interval} (CI) at level \(1 - \alpha\)
+is a range constructed so that, if we
+repeated the experiment many times, a
+fraction \(1 - \alpha\) of the intervals
+would contain the true parameter.
+Building a CI is a trade-off between
+\emph{coverage} (how often the interval
+contains the true value) and
+\emph{precision} (how narrow it is): we
+could say with full confidence that the
+mean human height lies between 0 and 300
+cm, but this would not be informative.
+
+A confidence interval is valid for the
+parameter \emph{defined by the model}.
+If the model represents reality poorly,
+the interval may not answer the
+scientific question of interest.
+
+There are three main ways of
+constructing confidence intervals:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Analytic (exact) intervals}
+  use the known sampling distribution of
+  the estimator. For the mean of normal
+  data with unknown variance, the
+  interval is
+  \(\bar{x} \pm t_{\alpha/2,\,n-1}\, s/\sqrt{n}\).
+\item
+  \textbf{Central limit theorem (CLT)
+  intervals} rely on the fact that, for
+  large samples, the sample mean is
+  approximately normal whatever the
+  original distribution, so
+  \(\bar{x} \pm z_{\alpha/2}\, s/\sqrt{n}\)
+  is a good approximation. The
+  approximation can fail for small
+  samples, skewed distributions and
+  extreme quantiles.
+\item
+  \textbf{Bootstrap intervals}
+  approximate the sampling distribution
+  by resampling the observed data with
+  replacement many times and recomputing
+  the estimator; the percentiles of the
+  resulting values give the interval.
+  The bootstrap works for almost any
+  estimator, including medians, trimmed
+  means and complicated functions of the
+  data.
+\end{itemize}
+
+\subsection{Error propagation with
+bootstrapping}
+
+Often the quantity of interest is
+computed from several measured
+quantities (a concentration from a mass
+and a volume, a kinetic constant from a
+fit). The uncertainty of each input
+propagates to the result. Instead of
+deriving analytic propagation formulas,
+we can resample the inputs, recompute
+the result each time and read the
+uncertainty from the distribution of
+results. When the inputs are correlated,
+they must be resampled jointly so that
+the correlation is preserved.
+
+\subsection{Robust estimators}
+
+When the data contain outliers or come
+from skewed distributions, the mean and
+the standard deviation can be poor
+summaries. Robust estimators, such as
+the median, the trimmed mean (mean after
+removing a fraction of the extremes) and
+the winsorised mean (mean after capping
+the extremes), are much less affected,
+and their uncertainty can be estimated
+with the bootstrap.
+
+\section{Probability Distributions
+Tutorial (continued)}
+
+\subsection{Confidence Intervals}
+
+\subsubsection{CI for the Mean (Normal,
+σ unknown)}
+
+When σ is unknown, use the
+t-distribution:
+
+\[\bar{x} \pm t_{\alpha/2, n-1} \cdot \frac{s}{\sqrt{n}}\]
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Generate sample data}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{sample }\OperatorTok{=}\NormalTok{ stats.norm(loc}\OperatorTok{=}\DecValTok{100}\NormalTok{, scale}\OperatorTok{=}\DecValTok{15}\NormalTok{).rvs(size}\OperatorTok{=}\DecValTok{30}\NormalTok{)}
+
+\CommentTok{\# Compute CI for the mean}
+\NormalTok{n }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(sample)}
+\NormalTok{mean }\OperatorTok{=}\NormalTok{ np.mean(sample)}
+\NormalTok{se }\OperatorTok{=}\NormalTok{ stats.sem(sample)  }\CommentTok{\# Standard error of the mean}
+\NormalTok{confidence }\OperatorTok{=} \FloatTok{0.95}
+
+\CommentTok{\# Method 1: Using t.interval()}
+\NormalTok{ci }\OperatorTok{=}\NormalTok{ stats.t.interval(confidence, df}\OperatorTok{=}\NormalTok{n}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, loc}\OperatorTok{=}\NormalTok{mean, scale}\OperatorTok{=}\NormalTok{se)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"95\% CI for mean: (}\SpecialCharTok{\{}\NormalTok{ci[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample mean: }\SpecialCharTok{\{}\NormalTok{mean}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True mean: 100"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+95% CI for mean: (92.14, 102.22)
+Sample mean: 97.18
+True mean: 100
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Method 2: Manual calculation}
+\NormalTok{alpha }\OperatorTok{=} \DecValTok{1} \OperatorTok{{-}}\NormalTok{ confidence}
+\NormalTok{t\_crit }\OperatorTok{=}\NormalTok{ stats.t.ppf(}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ alpha}\OperatorTok{/}\DecValTok{2}\NormalTok{, df}\OperatorTok{=}\NormalTok{n}\OperatorTok{{-}}\DecValTok{1}\NormalTok{)}
+\NormalTok{margin }\OperatorTok{=}\NormalTok{ t\_crit }\OperatorTok{*}\NormalTok{ se}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"t{-}critical value: }\SpecialCharTok{\{}\NormalTok{t\_crit}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Margin of error: }\SpecialCharTok{\{}\NormalTok{margin}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"95\% CI: (}\SpecialCharTok{\{}\NormalTok{mean }\OperatorTok{{-}}\NormalTok{ margin}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{mean }\OperatorTok{+}\NormalTok{ margin}\SpecialCharTok{:.2f\}}\SpecialStringTok{)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+t-critical value: 2.045
+Margin of error: 5.04
+95% CI: (92.14, 102.22)
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{CI for Proportions
+(Binomial)}
+
+\textbf{Wald interval (Normal
+approximation):}
+\[\hat{p} \pm z_{\alpha/2} \sqrt{\frac{\hat{p}(1-\hat{p})}{n}}\]
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Example: 23 successes out of 100 trials}
+\NormalTok{successes }\OperatorTok{=} \DecValTok{23}
+\NormalTok{n }\OperatorTok{=} \DecValTok{100}
+\NormalTok{p\_hat }\OperatorTok{=}\NormalTok{ successes }\OperatorTok{/}\NormalTok{ n}
+\NormalTok{confidence }\OperatorTok{=} \FloatTok{0.95}
+\NormalTok{z }\OperatorTok{=}\NormalTok{ stats.norm.ppf(}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ (}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ confidence) }\OperatorTok{/} \DecValTok{2}\NormalTok{)}
+
+\CommentTok{\# Wald interval}
+\NormalTok{se }\OperatorTok{=}\NormalTok{ np.sqrt(p\_hat }\OperatorTok{*}\NormalTok{ (}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ p\_hat) }\OperatorTok{/}\NormalTok{ n)}
+\NormalTok{ci\_wald }\OperatorTok{=}\NormalTok{ (p\_hat }\OperatorTok{{-}}\NormalTok{ z }\OperatorTok{*}\NormalTok{ se, p\_hat }\OperatorTok{+}\NormalTok{ z }\OperatorTok{*}\NormalTok{ se)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Wald 95\% CI: (}\SpecialCharTok{\{}\NormalTok{ci\_wald[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_wald[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{)"}\NormalTok{)}
+
+\CommentTok{\# Wilson score interval (better for small n or extreme p)}
+\KeywordTok{def}\NormalTok{ wilson\_ci(successes, n, confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{):}
+\NormalTok{    z }\OperatorTok{=}\NormalTok{ stats.norm.ppf(}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ (}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ confidence) }\OperatorTok{/} \DecValTok{2}\NormalTok{)}
+\NormalTok{    p\_hat }\OperatorTok{=}\NormalTok{ successes }\OperatorTok{/}\NormalTok{ n}
+\NormalTok{    denominator }\OperatorTok{=} \DecValTok{1} \OperatorTok{+}\NormalTok{ z}\OperatorTok{**}\DecValTok{2} \OperatorTok{/}\NormalTok{ n}
+\NormalTok{    center }\OperatorTok{=}\NormalTok{ (p\_hat }\OperatorTok{+}\NormalTok{ z}\OperatorTok{**}\DecValTok{2} \OperatorTok{/}\NormalTok{ (}\DecValTok{2}\OperatorTok{*}\NormalTok{n)) }\OperatorTok{/}\NormalTok{ denominator}
+\NormalTok{    margin }\OperatorTok{=}\NormalTok{ z }\OperatorTok{*}\NormalTok{ np.sqrt((p\_hat }\OperatorTok{*}\NormalTok{ (}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ p\_hat) }\OperatorTok{+}\NormalTok{ z}\OperatorTok{**}\DecValTok{2} \OperatorTok{/}\NormalTok{ (}\DecValTok{4}\OperatorTok{*}\NormalTok{n)) }\OperatorTok{/}\NormalTok{ n) }\OperatorTok{/}\NormalTok{ denominator}
+    \ControlFlowTok{return}\NormalTok{ (center }\OperatorTok{{-}}\NormalTok{ margin, center }\OperatorTok{+}\NormalTok{ margin)}
+
+\NormalTok{ci\_wilson }\OperatorTok{=}\NormalTok{ wilson\_ci(successes, n)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Wilson 95\% CI: (}\SpecialCharTok{\{}\NormalTok{ci\_wilson[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_wilson[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Wald 95% CI: (0.148, 0.312)
+Wilson 95% CI: (0.158, 0.322)
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{CI for Poisson Rate}
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Observed count: 15 events}
+\NormalTok{observed }\OperatorTok{=} \DecValTok{15}
+\NormalTok{confidence }\OperatorTok{=} \FloatTok{0.95}
+\NormalTok{alpha }\OperatorTok{=} \DecValTok{1} \OperatorTok{{-}}\NormalTok{ confidence}
+
+\CommentTok{\# Exact CI using chi{-}square relationship}
+\NormalTok{lower }\OperatorTok{=}\NormalTok{ stats.chi2.ppf(alpha}\OperatorTok{/}\DecValTok{2}\NormalTok{, }\DecValTok{2}\OperatorTok{*}\NormalTok{observed) }\OperatorTok{/} \DecValTok{2}
+\NormalTok{upper }\OperatorTok{=}\NormalTok{ stats.chi2.ppf(}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ alpha}\OperatorTok{/}\DecValTok{2}\NormalTok{, }\DecValTok{2}\OperatorTok{*}\NormalTok{(observed }\OperatorTok{+} \DecValTok{1}\NormalTok{)) }\OperatorTok{/} \DecValTok{2}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Observed count: }\SpecialCharTok{\{}\NormalTok{observed}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"95\% CI for λ: (}\SpecialCharTok{\{}\NormalTok{lower}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{upper}\SpecialCharTok{:.2f\}}\SpecialStringTok{)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Observed count: 15
+95% CI for λ: (8.40, 24.74)
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Bootstrap Confidence
+Intervals}
+
+When analytic CIs are not available, use
+bootstrap resampling.
+
+\textbf{Example:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Bootstrap CI for the median}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{sample }\OperatorTok{=}\NormalTok{ stats.expon(scale}\OperatorTok{=}\DecValTok{5}\NormalTok{).rvs(size}\OperatorTok{=}\DecValTok{50}\NormalTok{)  }\CommentTok{\# Skewed data}
+
+\KeywordTok{def}\NormalTok{ bootstrap\_ci(data, statistic, n\_bootstrap}\OperatorTok{=}\DecValTok{10000}\NormalTok{, confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{):}
+    \CommentTok{"""Compute bootstrap percentile confidence interval."""}
+\NormalTok{    n }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(data)}
+\NormalTok{    boot\_stats }\OperatorTok{=}\NormalTok{ np.zeros(n\_bootstrap)}
+    
+    \ControlFlowTok{for}\NormalTok{ i }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_bootstrap):}
+\NormalTok{        boot\_sample }\OperatorTok{=}\NormalTok{ np.random.choice(data, size}\OperatorTok{=}\NormalTok{n, replace}\OperatorTok{=}\VariableTok{True}\NormalTok{)}
+\NormalTok{        boot\_stats[i] }\OperatorTok{=}\NormalTok{ statistic(boot\_sample)}
+    
+\NormalTok{    alpha }\OperatorTok{=} \DecValTok{1} \OperatorTok{{-}}\NormalTok{ confidence}
+\NormalTok{    lower }\OperatorTok{=}\NormalTok{ np.percentile(boot\_stats, }\DecValTok{100} \OperatorTok{*}\NormalTok{ alpha }\OperatorTok{/} \DecValTok{2}\NormalTok{)}
+\NormalTok{    upper }\OperatorTok{=}\NormalTok{ np.percentile(boot\_stats, }\DecValTok{100} \OperatorTok{*}\NormalTok{ (}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ alpha }\OperatorTok{/} \DecValTok{2}\NormalTok{))}
+    
+    \ControlFlowTok{return}\NormalTok{ lower, upper, boot\_stats}
+
+\CommentTok{\# CI for median}
+\NormalTok{lower, upper, boot\_medians }\OperatorTok{=}\NormalTok{ bootstrap\_ci(sample, np.median)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample median: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{median(sample)}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Bootstrap 95\% CI for median: (}\SpecialCharTok{\{}\NormalTok{lower}\SpecialCharTok{:.3f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{upper}\SpecialCharTok{:.3f\}}\SpecialStringTok{)"}\NormalTok{)}
+
+\CommentTok{\# CI for mean (for comparison with t{-}interval)}
+\NormalTok{lower\_mean, upper\_mean, \_ }\OperatorTok{=}\NormalTok{ bootstrap\_ci(sample, np.mean)}
+\NormalTok{t\_ci }\OperatorTok{=}\NormalTok{ stats.t.interval(}\FloatTok{0.95}\NormalTok{, df}\OperatorTok{=}\BuiltInTok{len}\NormalTok{(sample)}\OperatorTok{{-}}\DecValTok{1}\NormalTok{, loc}\OperatorTok{=}\NormalTok{np.mean(sample), scale}\OperatorTok{=}\NormalTok{stats.sem(sample))}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Bootstrap 95\% CI for mean: (}\SpecialCharTok{\{}\NormalTok{lower\_mean}\SpecialCharTok{:.3f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{upper\_mean}\SpecialCharTok{:.3f\}}\SpecialStringTok{)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"t{-}interval 95\% CI for mean: (}\SpecialCharTok{\{}\NormalTok{t\_ci[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{t\_ci[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.3f\}}\SpecialStringTok{)"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Sample median: 2.864
+Bootstrap 95% CI for median: (1.728, 4.079)
+
+Bootstrap 95% CI for mean: (3.060, 5.533)
+t-interval 95% CI for mean: (2.960, 5.500)
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize bootstrap distribution}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{4}\NormalTok{))}
+\NormalTok{ax.hist(boot\_medians, bins}\OperatorTok{=}\DecValTok{50}\NormalTok{, density}\OperatorTok{=}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{)}
+\NormalTok{ax.axvline(np.median(sample), color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Sample median\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(lower, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}95\% CI\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(upper, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Median\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Bootstrap Distribution of Median\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch5_001.png}
+
+\begin{exbox}[Exercise 5: Confidence Intervals]
+
+\textbf{5.1} Generate 25 samples from
+N(50, 10²). Compute the 95\% CI for the
+mean using the t-interval. Does the CI
+contain the true mean?
+
+\textbf{5.2} In a clinical trial, 35 out
+of 150 patients responded to treatment.
+Compute both the Wald and Wilson 95\%
+CIs for the response rate.
+
+\textbf{5.3} A gene shows 42 mutations
+across 10 samples. Compute the 95\% CI
+for the mutation rate (Poisson).
+
+\textbf{5.4} Generate 50 samples from a
+gamma(α=2, β=0.5) distribution. Use
+bootstrap to compute a 95\% CI for the
+variance.
+
+\end{exbox}
+
+\subsection{Error Propagation}
+
+When measurements have uncertainty, how
+do we calculate the uncertainty in
+derived quantities? Monte Carlo
+simulation offers a flexible approach.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Monte Carlo error propagation for BMI}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n\_samples }\OperatorTok{=} \DecValTok{10000}
+
+\CommentTok{\# Measurements with uncertainty}
+\NormalTok{weight }\OperatorTok{=} \FloatTok{70.0}  \CommentTok{\# kg}
+\NormalTok{sigma\_weight }\OperatorTok{=} \FloatTok{0.5}  \CommentTok{\# kg}
+\NormalTok{height }\OperatorTok{=} \FloatTok{1.75}  \CommentTok{\# m}
+\NormalTok{sigma\_height }\OperatorTok{=} \FloatTok{0.01}  \CommentTok{\# m}
+
+\CommentTok{\# Sample from input distributions}
+\NormalTok{weight\_samples }\OperatorTok{=}\NormalTok{ stats.norm(loc}\OperatorTok{=}\NormalTok{weight, scale}\OperatorTok{=}\NormalTok{sigma\_weight).rvs(n\_samples)}
+\NormalTok{height\_samples }\OperatorTok{=}\NormalTok{ stats.norm(loc}\OperatorTok{=}\NormalTok{height, scale}\OperatorTok{=}\NormalTok{sigma\_height).rvs(n\_samples)}
+
+\CommentTok{\# Compute BMI for each sample}
+\NormalTok{bmi\_samples }\OperatorTok{=}\NormalTok{ weight\_samples }\OperatorTok{/}\NormalTok{ (height\_samples}\OperatorTok{**}\DecValTok{2}\NormalTok{)}
+
+\CommentTok{\# Statistics}
+\NormalTok{bmi\_mc\_mean }\OperatorTok{=}\NormalTok{ np.mean(bmi\_samples)}
+\NormalTok{bmi\_mc\_std }\OperatorTok{=}\NormalTok{ np.std(bmi\_samples)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Monte Carlo Error Propagation:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"BMI = }\SpecialCharTok{\{}\NormalTok{bmi\_mc\_mean}\SpecialCharTok{:.2f\}}\SpecialStringTok{ ± }\SpecialCharTok{\{}\NormalTok{bmi\_mc\_std}\SpecialCharTok{:.2f\}}\SpecialStringTok{ kg/m²"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Relative uncertainty: }\SpecialCharTok{\{}\DecValTok{100}\OperatorTok{*}\NormalTok{bmi\_mc\_std}\OperatorTok{/}\NormalTok{bmi\_mc\_mean}\SpecialCharTok{:.1f\}}\SpecialStringTok{\%"}\NormalTok{)}
+
+\CommentTok{\# Visualize}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{8}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+\NormalTok{ax.hist(bmi\_samples, bins}\OperatorTok{=}\DecValTok{50}\NormalTok{, density}\OperatorTok{=}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}white\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(bmi\_mc\_mean, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Mean = }\SpecialCharTok{\{}\NormalTok{bmi\_mc\_mean}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(bmi\_mc\_mean }\OperatorTok{{-}}\NormalTok{ bmi\_mc\_std, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}±σ = }\SpecialCharTok{\{}\NormalTok{bmi\_mc\_std}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(bmi\_mc\_mean }\OperatorTok{+}\NormalTok{ bmi\_mc\_std, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}BMI (kg/m²)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Monte Carlo Distribution of BMI\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Monte Carlo Error Propagation:
+BMI = 22.86 ± 0.31 kg/m²
+Relative uncertainty: 1.4%
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch5_002.png}
+
+\begin{exbox}[Exercise 7.1: Drug Concentration Calculation]
+
+A drug concentration is calculated as:
+\(C = \frac{m}{V}\) where mass
+\(m = 5.0 \pm 0.1\) mg and volume
+\(V = 100.0 \pm 2.0\) mL.
+
+Calculate the concentration and its
+uncertainty using both analytical and
+Monte Carlo methods.
+
+\end{exbox}
+
+\begin{exbox}[Exercise 7.2: Enzyme Kinetics - Michaelis-Menten]
+
+The Michaelis-Menten equation is:
+\(v = \frac{V_{max} \cdot [S]}{K_m + [S]}\)
+
+Given:
+
+\begin{itemize}
+\tightlist
+\item
+  \(V_{max} = 100 \pm 5\) μmol/min
+\item
+  \(K_m = 10 \pm 1\) μM
+\item
+  \([S] = 20 \pm 2\) μM
+\end{itemize}
+
+Use Monte Carlo to estimate the reaction
+velocity and its uncertainty. Include a
+sensitivity analysis to determine which
+parameter contributes most to the
+uncertainty.
+
+\end{exbox}
+
+\subsection{Summary}
+
+\subsubsection{Key scipy.stats methods:}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4179}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5621}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Method
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{.\allowbreak{}rvs(\allowbreak{}size=\allowbreak{}n)}
+& Generate random samples \\
+\texttt{.\allowbreak{}pdf(\allowbreak{}x)}
+/
+\texttt{.\allowbreak{}pmf(\allowbreak{}x)}
+& Probability density/mass at x \\
+\texttt{.\allowbreak{}cdf(\allowbreak{}x)}
+& P(X ≤ x) \\
+\texttt{.\allowbreak{}ppf(\allowbreak{}q)}
+& Inverse CDF (quantile) \\
+\texttt{.\allowbreak{}mean(\allowbreak{})},
+\texttt{.\allowbreak{}var(\allowbreak{})},
+\texttt{.\allowbreak{}std(\allowbreak{})}
+& Moments \\
+\texttt{.\allowbreak{}stats(\allowbreak{}moments=\allowbreak{}\textquotesingle{}mvsk\textquotesingle{})}
+& Mean, variance, skewness, kurtosis \\
+\texttt{.\allowbreak{}interval(\allowbreak{}confidence)}
+& Confidence interval \\
+\end{longtable}
+
+\subsubsection{Common distributions:}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1885}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2988}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4927}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Distribution
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+scipy.stats
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Key Parameter(s)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Bernoulli &
+\texttt{bernoulli(\allowbreak{}p)} & p =
+success probability \\
+Binomial &
+\texttt{binom(\allowbreak{}n,\allowbreak{} p)}
+& n = trials, p = success prob \\
+Poisson &
+\texttt{poisson(\allowbreak{}mu)} & mu =
+λ (rate) \\
+Normal &
+\texttt{norm(\allowbreak{}loc,\allowbreak{} scale)}
+& loc = μ, scale = σ \\
+t & \texttt{t(\allowbreak{}df)} & df =
+degrees of freedom \\
+Exponential &
+\texttt{expon(\allowbreak{}scale)} &
+scale = 1/λ \\
+Gamma &
+\texttt{gamma(\allowbreak{}a,\allowbreak{} scale)}
+& a = shape, scale = 1/β \\
+Log-Normal &
+\texttt{lognorm(\allowbreak{}s,\allowbreak{} scale)}
+& s = σ, scale = exp(μ) \\
+\end{longtable}
+
+\section{Confidence Interval Methods:
+Exact, CLT, and Bootstrap}
+
+This notebook demonstrates different
+approaches to constructing confidence
+intervals:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Exact formulas} (when
+  distribution is known)
+\item
+  \textbf{Central Limit Theorem (CLT)
+  approximation}
+\item
+  \textbf{Bootstrap methods}
+  (resampling-based)
+\end{enumerate}
+
+We\textquotesingle ll verify coverage
+probabilities through simulation and
+explore when CLT fails.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{import}\NormalTok{ numpy }\ImportTok{as}\NormalTok{ np}
+\ImportTok{import}\NormalTok{ matplotlib.pyplot }\ImportTok{as}\NormalTok{ plt}
+\ImportTok{from}\NormalTok{ scipy }\ImportTok{import}\NormalTok{ stats}
+\ImportTok{import}\NormalTok{ seaborn }\ImportTok{as}\NormalTok{ sns}
+
+\NormalTok{plt.style.use(}\StringTok{\textquotesingle{}dark\_background\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.rcParams[}\StringTok{\textquotesingle{}figure.facecolor\textquotesingle{}}\NormalTok{] }\OperatorTok{=} \StringTok{\textquotesingle{}\#212121\textquotesingle{}}
+\NormalTok{plt.rcParams[}\StringTok{\textquotesingle{}axes.facecolor\textquotesingle{}}\NormalTok{] }\OperatorTok{=} \StringTok{\textquotesingle{}\#212121\textquotesingle{}}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{Comparing CI Methods for the
+Mean}
+
+\subsubsection{Setup: Normal
+Distribution (Known Ground Truth)}
+
+We\textquotesingle ll sample from a
+Normal distribution with known
+parameters and compare CI methods.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Ground truth parameters}
+\NormalTok{TRUE\_MEAN }\OperatorTok{=} \DecValTok{100}
+\NormalTok{TRUE\_STD }\OperatorTok{=} \DecValTok{15}
+\NormalTok{SAMPLE\_SIZE }\OperatorTok{=} \DecValTok{30}
+\NormalTok{CONFIDENCE\_LEVEL }\OperatorTok{=} \FloatTok{0.95}
+\NormalTok{ALPHA }\OperatorTok{=} \DecValTok{1} \OperatorTok{{-}}\NormalTok{ CONFIDENCE\_LEVEL}
+
+\CommentTok{\# Generate one sample}
+\NormalTok{sample }\OperatorTok{=}\NormalTok{ stats.norm(TRUE\_MEAN, TRUE\_STD).rvs(SAMPLE\_SIZE)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample mean: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(sample)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample std: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{std(sample, ddof}\OperatorTok{=}\DecValTok{1}\NormalTok{)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True mean: }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Sample mean: 97.18
+Sample std: 13.50
+True mean: 100
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Method 1: Exact
+t-interval (Unknown Variance)}
+
+When sampling from a normal distribution
+with unknown variance, the exact CI uses
+the t-distribution:
+
+\[\bar{x} \pm t_{\alpha/2, n-1} \cdot \frac{s}{\sqrt{n}}\]
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ exact\_t\_interval(data, confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{):}
+    \CommentTok{"""Exact t{-}interval for the mean (assumes normality)"""}
+\NormalTok{    n }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(data)}
+\NormalTok{    mean }\OperatorTok{=}\NormalTok{ np.mean(data)}
+\NormalTok{    se }\OperatorTok{=}\NormalTok{ stats.sem(data)  }\CommentTok{\# standard error = s / sqrt(n)}
+\NormalTok{    t\_crit }\OperatorTok{=}\NormalTok{ stats.t.ppf((}\DecValTok{1} \OperatorTok{+}\NormalTok{ confidence) }\OperatorTok{/} \DecValTok{2}\NormalTok{, df}\OperatorTok{=}\NormalTok{n}\OperatorTok{{-}}\DecValTok{1}\NormalTok{)}
+\NormalTok{    margin }\OperatorTok{=}\NormalTok{ t\_crit }\OperatorTok{*}\NormalTok{ se}
+    \ControlFlowTok{return}\NormalTok{ mean }\OperatorTok{{-}}\NormalTok{ margin, mean }\OperatorTok{+}\NormalTok{ margin}
+
+\NormalTok{ci\_exact }\OperatorTok{=}\NormalTok{ exact\_t\_interval(sample)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Exact t{-}interval: [}\SpecialCharTok{\{}\NormalTok{ci\_exact[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_exact[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{]"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Contains true mean (}\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{)? }\SpecialCharTok{\{}\NormalTok{ci\_exact[}\DecValTok{0}\NormalTok{] }\OperatorTok{\textless{}=}\NormalTok{ TRUE\_MEAN }\OperatorTok{\textless{}=}\NormalTok{ ci\_exact[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Exact t-interval: [92.14, 102.22]
+Contains true mean (100)? True
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Method 2: CLT
+Approximation (z-interval)}
+
+For large samples, CLT justifies using
+the normal distribution:
+
+\[\bar{x} \pm z_{\alpha/2} \cdot \frac{s}{\sqrt{n}}\]
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ clt\_z\_interval(data, confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{):}
+    \CommentTok{"""CLT{-}based z{-}interval for the mean"""}
+\NormalTok{    n }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(data)}
+\NormalTok{    mean }\OperatorTok{=}\NormalTok{ np.mean(data)}
+\NormalTok{    se }\OperatorTok{=}\NormalTok{ np.std(data, ddof}\OperatorTok{=}\DecValTok{1}\NormalTok{) }\OperatorTok{/}\NormalTok{ np.sqrt(n)}
+\NormalTok{    z\_crit }\OperatorTok{=}\NormalTok{ stats.norm.ppf((}\DecValTok{1} \OperatorTok{+}\NormalTok{ confidence) }\OperatorTok{/} \DecValTok{2}\NormalTok{)}
+\NormalTok{    margin }\OperatorTok{=}\NormalTok{ z\_crit }\OperatorTok{*}\NormalTok{ se}
+    \ControlFlowTok{return}\NormalTok{ mean }\OperatorTok{{-}}\NormalTok{ margin, mean }\OperatorTok{+}\NormalTok{ margin}
+
+\NormalTok{ci\_clt }\OperatorTok{=}\NormalTok{ clt\_z\_interval(sample)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"CLT z{-}interval: [}\SpecialCharTok{\{}\NormalTok{ci\_clt[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_clt[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{]"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Contains true mean (}\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{)? }\SpecialCharTok{\{}\NormalTok{ci\_clt[}\DecValTok{0}\NormalTok{] }\OperatorTok{\textless{}=}\NormalTok{ TRUE\_MEAN }\OperatorTok{\textless{}=}\NormalTok{ ci\_clt[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+CLT z-interval: [92.35, 102.01]
+Contains true mean (100)? True
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Method 3: Bootstrap
+Percentile Interval}
+
+No distributional assumptions---resample
+with replacement and use percentiles.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ bootstrap\_percentile\_interval(data, statistic}\OperatorTok{=}\NormalTok{np.mean, n\_bootstrap}\OperatorTok{=}\DecValTok{10000}\NormalTok{, confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{):}
+    \CommentTok{"""Bootstrap percentile confidence interval"""}
+\NormalTok{    n }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(data)}
+\NormalTok{    boot\_stats }\OperatorTok{=}\NormalTok{ np.array([}
+\NormalTok{        statistic(np.random.choice(data, size}\OperatorTok{=}\NormalTok{n, replace}\OperatorTok{=}\VariableTok{True}\NormalTok{))}
+        \ControlFlowTok{for}\NormalTok{ \_ }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_bootstrap)}
+\NormalTok{    ])}
+\NormalTok{    alpha }\OperatorTok{=} \DecValTok{1} \OperatorTok{{-}}\NormalTok{ confidence}
+\NormalTok{    lower }\OperatorTok{=}\NormalTok{ np.percentile(boot\_stats, }\DecValTok{100} \OperatorTok{*}\NormalTok{ alpha }\OperatorTok{/} \DecValTok{2}\NormalTok{)}
+\NormalTok{    upper }\OperatorTok{=}\NormalTok{ np.percentile(boot\_stats, }\DecValTok{100} \OperatorTok{*}\NormalTok{ (}\DecValTok{1} \OperatorTok{{-}}\NormalTok{ alpha }\OperatorTok{/} \DecValTok{2}\NormalTok{))}
+    \ControlFlowTok{return}\NormalTok{ lower, upper, boot\_stats}
+
+\NormalTok{ci\_boot\_lower, ci\_boot\_upper, boot\_means }\OperatorTok{=}\NormalTok{ bootstrap\_percentile\_interval(sample)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Bootstrap interval: [}\SpecialCharTok{\{}\NormalTok{ci\_boot\_lower}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_boot\_upper}\SpecialCharTok{:.2f\}}\SpecialStringTok{]"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Contains true mean (}\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{)? }\SpecialCharTok{\{}\NormalTok{ci\_boot\_lower }\OperatorTok{\textless{}=}\NormalTok{ TRUE\_MEAN }\OperatorTok{\textless{}=}\NormalTok{ ci\_boot\_upper}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Bootstrap interval: [92.44, 101.95]
+Contains true mean (100)? True
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize bootstrap distribution}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+\NormalTok{ax.hist(boot\_means, bins}\OperatorTok{=}\DecValTok{50}\NormalTok{, density}\OperatorTok{=}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}white\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(TRUE\_MEAN, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}True mean = }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(np.mean(sample), color}\OperatorTok{=}\StringTok{\textquotesingle{}yellow\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Sample mean = }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(sample)}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(ci\_boot\_lower, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}95\% CI\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(ci\_boot\_upper, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{ax.fill\_betweenx([}\DecValTok{0}\NormalTok{, ax.get\_ylim()[}\DecValTok{1}\NormalTok{]], ci\_boot\_lower, ci\_boot\_upper, alpha}\OperatorTok{=}\FloatTok{0.2}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Bootstrap Sample Mean\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Bootstrap Distribution of the Mean\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch5_003.png}
+
+\subsubsection{Comparison of All Three
+Methods}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"COMPARISON OF CI METHODS"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True mean: }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample size: }\SpecialCharTok{\{}\NormalTok{SAMPLE\_SIZE}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Confidence level: }\SpecialCharTok{\{}\NormalTok{CONFIDENCE\_LEVEL}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{\}}\SpecialStringTok{\%"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Method\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Lower\textquotesingle{}}\SpecialCharTok{:\textless{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Upper\textquotesingle{}}\SpecialCharTok{:\textless{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Width\textquotesingle{}}\SpecialCharTok{:\textless{}10\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Exact t{-}interval\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_exact[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_exact[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_exact[}\DecValTok{1}\NormalTok{]}\OperatorTok{{-}}\NormalTok{ci\_exact[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}CLT z{-}interval\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_clt[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_clt[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_clt[}\DecValTok{1}\NormalTok{]}\OperatorTok{{-}}\NormalTok{ci\_clt[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Bootstrap percentile\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_boot\_lower}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_boot\_upper}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{ci\_boot\_upper}\OperatorTok{{-}}\NormalTok{ci\_boot\_lower}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+============================================================
+COMPARISON OF CI METHODS
+============================================================
+True mean: 100
+Sample size: 30
+Confidence level: 95.0%
+------------------------------------------------------------
+Method                    Lower      Upper      Width     
+------------------------------------------------------------
+Exact t-interval          92.14      102.22     10.08     
+CLT z-interval            92.35      102.01     9.66      
+Bootstrap percentile      92.44      101.95     9.51      
+============================================================
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Coverage Probability
+Simulation}
+
+If we repeat the experiment many times,
+a 95\% CI should contain the true
+parameter in \textasciitilde95\% of
+cases.
+
+Let\textquotesingle s verify this by
+simulation.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ simulate\_coverage(n\_experiments}\OperatorTok{=}\DecValTok{1000}\NormalTok{, sample\_size}\OperatorTok{=}\DecValTok{30}\NormalTok{, true\_mean}\OperatorTok{=}\DecValTok{100}\NormalTok{, true\_std}\OperatorTok{=}\DecValTok{15}\NormalTok{, }
+\NormalTok{                      confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{, n\_bootstrap}\OperatorTok{=}\DecValTok{1000}\NormalTok{):}
+    \CommentTok{"""Simulate coverage probabilities for different CI methods"""}
+    
+\NormalTok{    coverage }\OperatorTok{=}\NormalTok{ \{}\StringTok{\textquotesingle{}exact\_t\textquotesingle{}}\NormalTok{: }\DecValTok{0}\NormalTok{, }\StringTok{\textquotesingle{}clt\_z\textquotesingle{}}\NormalTok{: }\DecValTok{0}\NormalTok{, }\StringTok{\textquotesingle{}bootstrap\textquotesingle{}}\NormalTok{: }\DecValTok{0}\NormalTok{\}}
+\NormalTok{    ci\_widths }\OperatorTok{=}\NormalTok{ \{}\StringTok{\textquotesingle{}exact\_t\textquotesingle{}}\NormalTok{: [], }\StringTok{\textquotesingle{}clt\_z\textquotesingle{}}\NormalTok{: [], }\StringTok{\textquotesingle{}bootstrap\textquotesingle{}}\NormalTok{: []\}}
+\NormalTok{    sample\_means }\OperatorTok{=}\NormalTok{ []  }\CommentTok{\# Collect all sample means}
+    
+    \ControlFlowTok{for}\NormalTok{ \_ }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_experiments):}
+        \CommentTok{\# Generate sample}
+\NormalTok{        sample }\OperatorTok{=}\NormalTok{ stats.norm(true\_mean, true\_std).rvs(sample\_size)}
+\NormalTok{        sample\_means.append(np.mean(sample))}
+        
+        \CommentTok{\# Exact t{-}interval}
+\NormalTok{        ci }\OperatorTok{=}\NormalTok{ exact\_t\_interval(sample, confidence)}
+        \ControlFlowTok{if}\NormalTok{ ci[}\DecValTok{0}\NormalTok{] }\OperatorTok{\textless{}=}\NormalTok{ true\_mean }\OperatorTok{\textless{}=}\NormalTok{ ci[}\DecValTok{1}\NormalTok{]:}
+\NormalTok{            coverage[}\StringTok{\textquotesingle{}exact\_t\textquotesingle{}}\NormalTok{] }\OperatorTok{+=} \DecValTok{1}
+\NormalTok{        ci\_widths[}\StringTok{\textquotesingle{}exact\_t\textquotesingle{}}\NormalTok{].append(ci[}\DecValTok{1}\NormalTok{] }\OperatorTok{{-}}\NormalTok{ ci[}\DecValTok{0}\NormalTok{])}
+        
+        \CommentTok{\# CLT z{-}interval}
+\NormalTok{        ci }\OperatorTok{=}\NormalTok{ clt\_z\_interval(sample, confidence)}
+        \ControlFlowTok{if}\NormalTok{ ci[}\DecValTok{0}\NormalTok{] }\OperatorTok{\textless{}=}\NormalTok{ true\_mean }\OperatorTok{\textless{}=}\NormalTok{ ci[}\DecValTok{1}\NormalTok{]:}
+\NormalTok{            coverage[}\StringTok{\textquotesingle{}clt\_z\textquotesingle{}}\NormalTok{] }\OperatorTok{+=} \DecValTok{1}
+\NormalTok{        ci\_widths[}\StringTok{\textquotesingle{}clt\_z\textquotesingle{}}\NormalTok{].append(ci[}\DecValTok{1}\NormalTok{] }\OperatorTok{{-}}\NormalTok{ ci[}\DecValTok{0}\NormalTok{])}
+        
+        \CommentTok{\# Bootstrap}
+\NormalTok{        ci\_lower, ci\_upper, \_ }\OperatorTok{=}\NormalTok{ bootstrap\_percentile\_interval(sample, n\_bootstrap}\OperatorTok{=}\NormalTok{n\_bootstrap, confidence}\OperatorTok{=}\NormalTok{confidence)}
+        \ControlFlowTok{if}\NormalTok{ ci\_lower }\OperatorTok{\textless{}=}\NormalTok{ true\_mean }\OperatorTok{\textless{}=}\NormalTok{ ci\_upper:}
+\NormalTok{            coverage[}\StringTok{\textquotesingle{}bootstrap\textquotesingle{}}\NormalTok{] }\OperatorTok{+=} \DecValTok{1}
+\NormalTok{        ci\_widths[}\StringTok{\textquotesingle{}bootstrap\textquotesingle{}}\NormalTok{].append(ci\_upper }\OperatorTok{{-}}\NormalTok{ ci\_lower)}
+    
+    \CommentTok{\# Convert to proportions}
+    \ControlFlowTok{for}\NormalTok{ key }\KeywordTok{in}\NormalTok{ coverage:}
+\NormalTok{        coverage[key] }\OperatorTok{/=}\NormalTok{ n\_experiments}
+    
+    \ControlFlowTok{return}\NormalTok{ coverage, ci\_widths, np.array(sample\_means)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Running coverage simulation (this may take a minute)..."}\NormalTok{)}
+\NormalTok{coverage, ci\_widths, sample\_means }\OperatorTok{=}\NormalTok{ simulate\_coverage(n\_experiments}\OperatorTok{=}\DecValTok{1000}\NormalTok{, sample\_size}\OperatorTok{=}\NormalTok{SAMPLE\_SIZE)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{"} \OperatorTok{+} \StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"COVERAGE PROBABILITY RESULTS"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"(Expected: }\SpecialCharTok{\{}\NormalTok{CONFIDENCE\_LEVEL}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{\}}\SpecialStringTok{\%)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\ControlFlowTok{for}\NormalTok{ method, cov }\KeywordTok{in}\NormalTok{ coverage.items():}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{method}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{: }\SpecialCharTok{\{}\NormalTok{cov}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.1f\}}\SpecialStringTok{\% coverage, avg width = }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(ci\_widths[method])}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Running coverage simulation (this may take a minute)...
+
+============================================================
+COVERAGE PROBABILITY RESULTS
+(Expected: 95.0%)
+============================================================
+exact_t             : 94.2% coverage, avg width = 11.06
+clt_z               : 93.8% coverage, avg width = 10.60
+bootstrap           : 93.2% coverage, avg width = 10.37
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Sampling Distribution of
+the Mean (CLT Verification)}
+
+The Central Limit Theorem states that
+the sampling distribution of the mean is
+approximately normal.
+Let\textquotesingle s visualize this
+with our 1000 sample means.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize the sampling distribution of the mean}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{6}\NormalTok{))}
+
+\CommentTok{\# Histogram of sample means}
+\NormalTok{ax.hist(sample\_means, bins}\OperatorTok{=}\DecValTok{40}\NormalTok{, density}\OperatorTok{=}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}white\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Sample means\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Theoretical normal distribution (by CLT)}
+\NormalTok{theoretical\_se }\OperatorTok{=}\NormalTok{ TRUE\_STD }\OperatorTok{/}\NormalTok{ np.sqrt(SAMPLE\_SIZE)  }\CommentTok{\# σ/√n}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.linspace(sample\_means.}\BuiltInTok{min}\NormalTok{(), sample\_means.}\BuiltInTok{max}\NormalTok{(), }\DecValTok{200}\NormalTok{)}
+\NormalTok{theoretical\_pdf }\OperatorTok{=}\NormalTok{ stats.norm(TRUE\_MEAN, theoretical\_se).pdf(x)}
+\NormalTok{ax.plot(x, theoretical\_pdf, }\StringTok{\textquotesingle{}r{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Theoretical Normal}\CharTok{\textbackslash{}n}\SpecialStringTok{N(}\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{theoretical\_se}\SpecialCharTok{:.2f\}}\SpecialStringTok{²)\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Add vertical lines}
+\NormalTok{ax.axvline(TRUE\_MEAN, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}True μ = }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(np.mean(sample\_means), color}\OperatorTok{=}\StringTok{\textquotesingle{}yellow\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}:\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Mean of means = }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(sample\_means)}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Test normality (Shapiro{-}Wilk, using subset for large n)}
+\ControlFlowTok{if} \BuiltInTok{len}\NormalTok{(sample\_means) }\OperatorTok{\textgreater{}} \DecValTok{5000}\NormalTok{:}
+\NormalTok{    \_, p\_value }\OperatorTok{=}\NormalTok{ stats.shapiro(np.random.choice(sample\_means, }\DecValTok{5000}\NormalTok{, replace}\OperatorTok{=}\VariableTok{False}\NormalTok{))}
+\ControlFlowTok{else}\NormalTok{:}
+\NormalTok{    \_, p\_value }\OperatorTok{=}\NormalTok{ stats.shapiro(sample\_means)}
+
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Sample Mean\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax.set\_title(}\SpecialStringTok{f\textquotesingle{}Sampling Distribution of the Mean (n=}\SpecialCharTok{\{}\NormalTok{SAMPLE\_SIZE}\SpecialCharTok{\}}\SpecialStringTok{, 1000 experiments)}\CharTok{\textbackslash{}n}\SpecialStringTok{\textquotesingle{}}
+             \SpecialStringTok{f\textquotesingle{}Shapiro{-}Wilk test p{-}value: }\SpecialCharTok{\{}\NormalTok{p\_value}\SpecialCharTok{:.4f\}}\SpecialStringTok{ (}\SpecialCharTok{\{}\StringTok{"Normal"} \ControlFlowTok{if}\NormalTok{ p\_value }\OperatorTok{\textgreater{}} \FloatTok{0.05} \ControlFlowTok{else} \StringTok{"Not Normal"}\SpecialCharTok{\}}\SpecialStringTok{)\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+\NormalTok{ax.legend(loc}\OperatorTok{=}\StringTok{\textquotesingle{}upper right\textquotesingle{}}\NormalTok{)}
+
+\CommentTok{\# Add statistics text}
+\NormalTok{stats\_text }\OperatorTok{=} \SpecialStringTok{f"Empirical SE: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{std(sample\_means)}\SpecialCharTok{:.2f\}}\CharTok{\textbackslash{}n}\SpecialStringTok{Theoretical SE: }\SpecialCharTok{\{}\NormalTok{theoretical\_se}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}
+\NormalTok{ax.text(}\FloatTok{0.02}\NormalTok{, }\FloatTok{0.98}\NormalTok{, stats\_text, transform}\OperatorTok{=}\NormalTok{ax.transAxes, fontsize}\OperatorTok{=}\DecValTok{10}\NormalTok{,}
+\NormalTok{        verticalalignment}\OperatorTok{=}\StringTok{\textquotesingle{}top\textquotesingle{}}\NormalTok{, bbox}\OperatorTok{=}\BuiltInTok{dict}\NormalTok{(boxstyle}\OperatorTok{=}\StringTok{\textquotesingle{}round\textquotesingle{}}\NormalTok{, facecolor}\OperatorTok{=}\StringTok{\textquotesingle{}black\textquotesingle{}}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{))}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{CLT Verification:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Expected mean of sample means: }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Observed mean of sample means: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(sample\_means)}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Expected SE (σ/√n): }\SpecialCharTok{\{}\NormalTok{theoretical\_se}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Observed SE: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{std(sample\_means)}\SpecialCharTok{:.3f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch5_004.png}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+
+CLT Verification:
+  Expected mean of sample means: 100
+  Observed mean of sample means: 99.973
+  Expected SE (σ/√n): 2.739
+  Observed SE: 2.756
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize coverage}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\CommentTok{\# Coverage bar plot}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{0}\NormalTok{]}
+\NormalTok{methods }\OperatorTok{=} \BuiltInTok{list}\NormalTok{(coverage.keys())}
+\NormalTok{coverages }\OperatorTok{=}\NormalTok{ [coverage[m] }\OperatorTok{*} \DecValTok{100} \ControlFlowTok{for}\NormalTok{ m }\KeywordTok{in}\NormalTok{ methods]}
+\NormalTok{colors }\OperatorTok{=}\NormalTok{ [}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}coral\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}lightgreen\textquotesingle{}}\NormalTok{]}
+\NormalTok{bars }\OperatorTok{=}\NormalTok{ ax.bar(methods, coverages, color}\OperatorTok{=}\NormalTok{colors, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}white\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axhline(}\DecValTok{95}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, label}\OperatorTok{=}\StringTok{\textquotesingle{}Nominal 95\%\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Coverage \%\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Empirical Coverage Probability}\CharTok{\textbackslash{}n}\StringTok{(1000 experiments, n=30)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylim(}\DecValTok{90}\NormalTok{, }\DecValTok{100}\NormalTok{)}
+\NormalTok{ax.legend()}
+\ControlFlowTok{for}\NormalTok{ bar, cov }\KeywordTok{in} \BuiltInTok{zip}\NormalTok{(bars, coverages):}
+\NormalTok{    ax.text(bar.get\_x() }\OperatorTok{+}\NormalTok{ bar.get\_width()}\OperatorTok{/}\DecValTok{2}\NormalTok{, bar.get\_height() }\OperatorTok{+} \FloatTok{0.3}\NormalTok{, }
+            \SpecialStringTok{f\textquotesingle{}}\SpecialCharTok{\{}\NormalTok{cov}\SpecialCharTok{:.1f\}}\SpecialStringTok{\%\textquotesingle{}}\NormalTok{, ha}\OperatorTok{=}\StringTok{\textquotesingle{}center\textquotesingle{}}\NormalTok{, fontsize}\OperatorTok{=}\DecValTok{12}\NormalTok{)}
+
+\CommentTok{\# CI width distribution}
+\NormalTok{ax }\OperatorTok{=}\NormalTok{ axes[}\DecValTok{1}\NormalTok{]}
+\ControlFlowTok{for}\NormalTok{ method, color }\KeywordTok{in} \BuiltInTok{zip}\NormalTok{(methods, colors):}
+\NormalTok{    ax.hist(ci\_widths[method], bins}\OperatorTok{=}\DecValTok{30}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.5}\NormalTok{, label}\OperatorTok{=}\NormalTok{method, color}\OperatorTok{=}\NormalTok{color, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}white\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}CI Width\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Frequency\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Distribution of CI Widths\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch5_005.png}
+
+\subsubsection{Visualizing Individual
+CIs}
+
+Let\textquotesingle s visualize 50 CIs
+and see how many capture the true mean.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Generate 50 experiments and plot CIs}
+\NormalTok{n\_show }\OperatorTok{=} \DecValTok{500}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{12}\NormalTok{, }\DecValTok{10}\NormalTok{))}
+
+\NormalTok{np.random.seed(}\DecValTok{123}\NormalTok{)}
+\NormalTok{contains\_true }\OperatorTok{=} \DecValTok{0}
+
+\ControlFlowTok{for}\NormalTok{ i }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_show):}
+\NormalTok{    sample }\OperatorTok{=}\NormalTok{ stats.norm(TRUE\_MEAN, TRUE\_STD).rvs(SAMPLE\_SIZE)}
+\NormalTok{    ci }\OperatorTok{=}\NormalTok{ exact\_t\_interval(sample)}
+\NormalTok{    sample\_mean }\OperatorTok{=}\NormalTok{ np.mean(sample)}
+    
+    \ControlFlowTok{if}\NormalTok{ ci[}\DecValTok{0}\NormalTok{] }\OperatorTok{\textless{}=}\NormalTok{ TRUE\_MEAN }\OperatorTok{\textless{}=}\NormalTok{ ci[}\DecValTok{1}\NormalTok{]:}
+\NormalTok{        color }\OperatorTok{=} \StringTok{\textquotesingle{}steelblue\textquotesingle{}}
+\NormalTok{        contains\_true }\OperatorTok{+=} \DecValTok{1}
+    \ControlFlowTok{else}\NormalTok{:}
+\NormalTok{        color }\OperatorTok{=} \StringTok{\textquotesingle{}red\textquotesingle{}}
+    
+\NormalTok{    ax.plot([ci[}\DecValTok{0}\NormalTok{], ci[}\DecValTok{1}\NormalTok{]], [i, i], color}\OperatorTok{=}\NormalTok{color, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{    ax.plot(sample\_mean, i, }\StringTok{\textquotesingle{}o\textquotesingle{}}\NormalTok{, color}\OperatorTok{=}\NormalTok{color, markersize}\OperatorTok{=}\DecValTok{4}\NormalTok{)}
+
+\NormalTok{ax.axvline(TRUE\_MEAN, color}\OperatorTok{=}\StringTok{\textquotesingle{}yellow\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}True mean = }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN}\SpecialCharTok{\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Value\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Experiment \#\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\SpecialStringTok{f\textquotesingle{}50 Confidence Intervals (95\%)}\CharTok{\textbackslash{}n}\SpecialCharTok{\{}\NormalTok{contains\_true}\SpecialCharTok{\}}\SpecialStringTok{/50 = }\SpecialCharTok{\{}\NormalTok{contains\_true}\OperatorTok{/}\DecValTok{50}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.0f\}}\SpecialStringTok{\% contain true mean\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend(loc}\OperatorTok{=}\StringTok{\textquotesingle{}upper right\textquotesingle{}}\NormalTok{)}
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch5_006.png}
+
+\subsection{When CLT Fails - Skewed
+Distributions}
+
+CLT works well for large samples, but
+can fail for:
+
+\begin{itemize}
+\tightlist
+\item
+  Small samples
+\item
+  Highly skewed distributions
+\item
+  Parameters other than the mean
+\end{itemize}
+
+\subsubsection{Example: Estimating the
+Median of an Exponential Distribution}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Exponential distribution {-} highly skewed}
+\NormalTok{LAMBDA }\OperatorTok{=} \DecValTok{1}\OperatorTok{/}\DecValTok{10}  \CommentTok{\# rate parameter}
+\NormalTok{TRUE\_MEDIAN\_EXP }\OperatorTok{=}\NormalTok{ np.log(}\DecValTok{2}\NormalTok{) }\OperatorTok{/}\NormalTok{ LAMBDA  }\CommentTok{\# = ln(2) * 10 ≈ 6.93}
+\NormalTok{TRUE\_MEAN\_EXP }\OperatorTok{=} \DecValTok{1} \OperatorTok{/}\NormalTok{ LAMBDA  }\CommentTok{\# = 10}
+\NormalTok{SAMPLE\_SIZE }\OperatorTok{=} \DecValTok{100}
+\NormalTok{CONFIDENCE\_LEVEL }\OperatorTok{=} \FloatTok{0.95}
+\NormalTok{ALPHA }\OperatorTok{=} \DecValTok{1} \OperatorTok{{-}}\NormalTok{ CONFIDENCE\_LEVEL}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Exponential distribution (λ = }\SpecialCharTok{\{}\NormalTok{LAMBDA}\SpecialCharTok{\}}\SpecialStringTok{)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True mean: }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN\_EXP}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True median: }\SpecialCharTok{\{}\NormalTok{TRUE\_MEDIAN\_EXP}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# Visualize}
+\NormalTok{x }\OperatorTok{=}\NormalTok{ np.linspace(}\DecValTok{0}\NormalTok{, }\DecValTok{50}\NormalTok{, }\DecValTok{500}\NormalTok{)}
+\NormalTok{fig, ax }\OperatorTok{=}\NormalTok{ plt.subplots(figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{10}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+\NormalTok{ax.plot(x, stats.expon(scale}\OperatorTok{=}\DecValTok{1}\OperatorTok{/}\NormalTok{LAMBDA).pdf(x), }\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{)}
+\NormalTok{ax.axvline(TRUE\_MEAN\_EXP, color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Mean = }\SpecialCharTok{\{}\NormalTok{TRUE\_MEAN\_EXP}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.axvline(TRUE\_MEDIAN\_EXP, color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Median = }\SpecialCharTok{\{}\NormalTok{TRUE\_MEDIAN\_EXP}\SpecialCharTok{:.2f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.fill\_between(x, stats.expon(scale}\OperatorTok{=}\DecValTok{1}\OperatorTok{/}\NormalTok{LAMBDA).pdf(x), alpha}\OperatorTok{=}\FloatTok{0.3}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_xlabel(}\StringTok{\textquotesingle{}Value\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.set\_title(}\StringTok{\textquotesingle{}Exponential Distribution (Skewed)\textquotesingle{}}\NormalTok{)}
+\NormalTok{ax.legend()}
+\NormalTok{ax.set\_xlim(}\DecValTok{0}\NormalTok{, }\DecValTok{50}\NormalTok{)}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Exponential distribution (λ = 0.1)
+True mean: 10.00
+True median: 6.93
+\end{OutputVerb}
+\end{OutputBox}
+
+\centeredimage{figures/ch5_007.png}
+
+\subsubsection{Problem 1: CLT-based CI
+for Extreme Quantiles}
+
+There\textquotesingle s no simple exact
+formula for quantile CIs.
+Let\textquotesingle s estimate the
+\textbf{90th percentile} with a very
+small sample (n=8) to see CLT fail
+clearly.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ clt\_quantile\_interval(data, quantile}\OperatorTok{=}\FloatTok{0.9}\NormalTok{, confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{):}
+    \CommentTok{"""CLT approximation for quantile CI (naive approach)}
+\CommentTok{    }
+\CommentTok{    This uses a normal approximation which fails for extreme quantiles}
+\CommentTok{    and small samples from skewed distributions.}
+\CommentTok{    """}
+\NormalTok{    n }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(data)}
+\NormalTok{    q\_estimate }\OperatorTok{=}\NormalTok{ np.percentile(data, quantile }\OperatorTok{*} \DecValTok{100}\NormalTok{)}
+    \CommentTok{\# Naive SE approximation (this is problematic!)}
+\NormalTok{    se }\OperatorTok{=}\NormalTok{ np.std(data, ddof}\OperatorTok{=}\DecValTok{1}\NormalTok{) }\OperatorTok{/}\NormalTok{ np.sqrt(n) }\OperatorTok{*} \DecValTok{2}  \CommentTok{\# rough scaling}
+\NormalTok{    z\_crit }\OperatorTok{=}\NormalTok{ stats.norm.ppf((}\DecValTok{1} \OperatorTok{+}\NormalTok{ confidence) }\OperatorTok{/} \DecValTok{2}\NormalTok{)}
+\NormalTok{    margin }\OperatorTok{=}\NormalTok{ z\_crit }\OperatorTok{*}\NormalTok{ se}
+    \ControlFlowTok{return}\NormalTok{ q\_estimate }\OperatorTok{{-}}\NormalTok{ margin, q\_estimate }\OperatorTok{+}\NormalTok{ margin}
+
+\CommentTok{\# True 90th percentile of exponential}
+\NormalTok{TRUE\_Q90\_EXP }\OperatorTok{=}\NormalTok{ stats.expon(scale}\OperatorTok{=}\DecValTok{1}\OperatorTok{/}\NormalTok{LAMBDA).ppf(}\FloatTok{0.9}\NormalTok{)  }\CommentTok{\# ≈ 23.03}
+
+\CommentTok{\# Generate a VERY small sample from exponential  }
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{sample\_exp }\OperatorTok{=}\NormalTok{ stats.expon(scale}\OperatorTok{=}\DecValTok{1}\OperatorTok{/}\NormalTok{LAMBDA).rvs(SAMPLE\_SIZE)}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample size: }\SpecialCharTok{\{}\NormalTok{SAMPLE\_SIZE}\SpecialCharTok{\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Sample 90th percentile: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{percentile(sample\_exp, }\DecValTok{90}\NormalTok{)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"True 90th percentile: }\SpecialCharTok{\{}\NormalTok{TRUE\_Q90\_EXP}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+
+\CommentTok{\# CLT approximation}
+\NormalTok{ci\_clt\_q90 }\OperatorTok{=}\NormalTok{ clt\_quantile\_interval(sample\_exp, quantile}\OperatorTok{=}\FloatTok{0.9}\NormalTok{, confidence}\OperatorTok{=}\NormalTok{CONFIDENCE\_LEVEL)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{CLT CI for 90th percentile: [}\SpecialCharTok{\{}\NormalTok{ci\_clt\_q90[}\DecValTok{0}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_clt\_q90[}\DecValTok{1}\NormalTok{]}\SpecialCharTok{:.2f\}}\SpecialStringTok{]"}\NormalTok{)}
+
+\CommentTok{\# Bootstrap}
+\KeywordTok{def}\NormalTok{ q90(x):}
+    \ControlFlowTok{return}\NormalTok{ np.percentile(x, }\DecValTok{90}\NormalTok{)}
+
+\NormalTok{ci\_boot\_q90\_lower, ci\_boot\_q90\_upper, boot\_q90s }\OperatorTok{=}\NormalTok{ bootstrap\_percentile\_interval(}
+\NormalTok{    sample\_exp, statistic}\OperatorTok{=}\NormalTok{q90, n\_bootstrap}\OperatorTok{=}\DecValTok{10000}
+\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Bootstrap CI for 90th percentile: [}\SpecialCharTok{\{}\NormalTok{ci\_boot\_q90\_lower}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_boot\_q90\_upper}\SpecialCharTok{:.2f\}}\SpecialStringTok{]"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Sample size: 100
+Sample 90th percentile: 21.89
+True 90th percentile: 23.03
+
+CLT CI for 90th percentile: [18.29, 25.50]
+Bootstrap CI for 90th percentile: [16.24, 29.74]
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Coverage Simulation: 90th
+Percentile of Skewed Distribution (n=8)}
+
+With extreme quantiles and tiny samples,
+CLT fails dramatically.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{def}\NormalTok{ simulate\_quantile\_coverage(n\_experiments}\OperatorTok{=}\DecValTok{500}\NormalTok{, sample\_size}\OperatorTok{=}\DecValTok{8}\NormalTok{, true\_q90}\OperatorTok{=}\NormalTok{TRUE\_Q90\_EXP,}
+\NormalTok{                                rate}\OperatorTok{=}\NormalTok{LAMBDA, confidence}\OperatorTok{=}\FloatTok{0.95}\NormalTok{, n\_bootstrap}\OperatorTok{=}\DecValTok{1000}\NormalTok{):}
+    \CommentTok{"""Simulate coverage for 90th percentile estimation from exponential"""}
+    
+\NormalTok{    coverage }\OperatorTok{=}\NormalTok{ \{}\StringTok{\textquotesingle{}clt\textquotesingle{}}\NormalTok{: }\DecValTok{0}\NormalTok{, }\StringTok{\textquotesingle{}bootstrap\textquotesingle{}}\NormalTok{: }\DecValTok{0}\NormalTok{\}}
+    
+    \ControlFlowTok{for}\NormalTok{ \_ }\KeywordTok{in} \BuiltInTok{range}\NormalTok{(n\_experiments):}
+\NormalTok{        sample }\OperatorTok{=}\NormalTok{ stats.expon(scale}\OperatorTok{=}\DecValTok{1}\OperatorTok{/}\NormalTok{rate).rvs(sample\_size)}
+        
+        \CommentTok{\# CLT approximation}
+\NormalTok{        ci }\OperatorTok{=}\NormalTok{ clt\_quantile\_interval(sample, quantile}\OperatorTok{=}\FloatTok{0.9}\NormalTok{, confidence}\OperatorTok{=}\NormalTok{confidence)}
+        \ControlFlowTok{if}\NormalTok{ ci[}\DecValTok{0}\NormalTok{] }\OperatorTok{\textless{}=}\NormalTok{ true\_q90 }\OperatorTok{\textless{}=}\NormalTok{ ci[}\DecValTok{1}\NormalTok{]:}
+\NormalTok{            coverage[}\StringTok{\textquotesingle{}clt\textquotesingle{}}\NormalTok{] }\OperatorTok{+=} \DecValTok{1}
+        
+        \CommentTok{\# Bootstrap}
+\NormalTok{        ci\_lower, ci\_upper, \_ }\OperatorTok{=}\NormalTok{ bootstrap\_percentile\_interval(}
+\NormalTok{            sample, statistic}\OperatorTok{=}\NormalTok{q90, n\_bootstrap}\OperatorTok{=}\NormalTok{n\_bootstrap, confidence}\OperatorTok{=}\NormalTok{confidence}
+\NormalTok{        )}
+        \ControlFlowTok{if}\NormalTok{ ci\_lower }\OperatorTok{\textless{}=}\NormalTok{ true\_q90 }\OperatorTok{\textless{}=}\NormalTok{ ci\_upper:}
+\NormalTok{            coverage[}\StringTok{\textquotesingle{}bootstrap\textquotesingle{}}\NormalTok{] }\OperatorTok{+=} \DecValTok{1}
+    
+    \ControlFlowTok{for}\NormalTok{ key }\KeywordTok{in}\NormalTok{ coverage:}
+\NormalTok{        coverage[key] }\OperatorTok{/=}\NormalTok{ n\_experiments}
+    
+    \ControlFlowTok{return}\NormalTok{ coverage}
+
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Simulating coverage for 90th PERCENTILE of exponential (n=}\SpecialCharTok{\{}\NormalTok{SAMPLE\_SIZE}\SpecialCharTok{\}}\SpecialStringTok{)..."}\NormalTok{)}
+\NormalTok{coverage\_q90 }\OperatorTok{=}\NormalTok{ simulate\_quantile\_coverage(n\_experiments}\OperatorTok{=}\DecValTok{500}\NormalTok{, sample\_size}\OperatorTok{=}\NormalTok{SAMPLE\_SIZE)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"}\CharTok{\textbackslash{}n}\StringTok{"} \OperatorTok{+} \StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"COVERAGE FOR 90th PERCENTILE (Exponential, n=}\SpecialCharTok{\{}\NormalTok{SAMPLE\_SIZE}\SpecialCharTok{\}}\SpecialStringTok{)"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Expected: }\SpecialCharTok{\{}\NormalTok{CONFIDENCE\_LEVEL}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.0f\}}\SpecialStringTok{\%"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"CLT approximation: }\SpecialCharTok{\{}\NormalTok{coverage\_q90[}\StringTok{\textquotesingle{}clt\textquotesingle{}}\NormalTok{]}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.1f\}}\SpecialStringTok{\%"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"Bootstrap: }\SpecialCharTok{\{}\NormalTok{coverage\_q90[}\StringTok{\textquotesingle{}bootstrap\textquotesingle{}}\NormalTok{]}\OperatorTok{*}\DecValTok{100}\SpecialCharTok{:.1f\}}\SpecialStringTok{\%"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Simulating coverage for 90th PERCENTILE of exponential (n=100)...
+
+============================================================
+COVERAGE FOR 90th PERCENTILE (Exponential, n=100)
+Expected: 95%
+============================================================
+CLT approximation: 79.4%
+Bootstrap: 93.6%
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Problem 2: Mean vs Median
+as Estimator for Skewed Data}
+
+When data are skewed, the \textbf{mean}
+is not robust---it\textquotesingle s
+heavily influenced by extreme values.
+The \textbf{median} is more robust but
+has no simple exact CI.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Simulate data with outliers (contaminated exponential)}
+\NormalTok{np.random.seed(}\DecValTok{42}\NormalTok{)}
+\NormalTok{n }\OperatorTok{=} \DecValTok{30}
+\NormalTok{clean\_data }\OperatorTok{=}\NormalTok{ stats.expon(scale}\OperatorTok{=}\DecValTok{10}\NormalTok{).rvs(n)}
+
+\CommentTok{\# Add outliers (contamination)}
+\NormalTok{contaminated\_data }\OperatorTok{=}\NormalTok{ clean\_data.copy()}
+\NormalTok{outlier\_indices }\OperatorTok{=}\NormalTok{ [}\DecValTok{5}\NormalTok{, }\DecValTok{15}\NormalTok{, }\DecValTok{25}\NormalTok{]}
+\NormalTok{contaminated\_data[outlier\_indices] }\OperatorTok{=}\NormalTok{ [}\DecValTok{100}\NormalTok{, }\DecValTok{150}\NormalTok{, }\DecValTok{200}\NormalTok{]  }\CommentTok{\# extreme outliers}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Clean data:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Mean: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(clean\_data)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Median: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{median(clean\_data)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{Contaminated data (3 outliers):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Mean: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(contaminated\_data)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"  Median: }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{median(contaminated\_data)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{→ Mean is heavily affected by outliers!"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"→ Median remains robust."}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Clean data:
+  Mean: 8.06
+  Median: 5.17
+
+Contaminated data (3 outliers):
+  Mean: 22.42
+  Median: 6.65
+
+→ Mean is heavily affected by outliers!
+→ Median remains robust.
+\end{OutputVerb}
+\end{OutputBox}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Visualize}
+\NormalTok{fig, axes }\OperatorTok{=}\NormalTok{ plt.subplots(}\DecValTok{1}\NormalTok{, }\DecValTok{2}\NormalTok{, figsize}\OperatorTok{=}\NormalTok{(}\DecValTok{14}\NormalTok{, }\DecValTok{5}\NormalTok{))}
+
+\ControlFlowTok{for}\NormalTok{ ax, data, title }\KeywordTok{in} \BuiltInTok{zip}\NormalTok{(axes, [clean\_data, contaminated\_data], [}\StringTok{\textquotesingle{}Clean Data\textquotesingle{}}\NormalTok{, }\StringTok{\textquotesingle{}Contaminated Data\textquotesingle{}}\NormalTok{]):}
+\NormalTok{    ax.hist(data, bins}\OperatorTok{=}\DecValTok{20}\NormalTok{, density}\OperatorTok{=}\VariableTok{True}\NormalTok{, alpha}\OperatorTok{=}\FloatTok{0.7}\NormalTok{, color}\OperatorTok{=}\StringTok{\textquotesingle{}steelblue\textquotesingle{}}\NormalTok{, edgecolor}\OperatorTok{=}\StringTok{\textquotesingle{}white\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.axvline(np.mean(data), color}\OperatorTok{=}\StringTok{\textquotesingle{}red\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Mean = }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(data)}\SpecialCharTok{:.1f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.axvline(np.median(data), color}\OperatorTok{=}\StringTok{\textquotesingle{}green\textquotesingle{}}\NormalTok{, linewidth}\OperatorTok{=}\DecValTok{2}\NormalTok{, linestyle}\OperatorTok{=}\StringTok{\textquotesingle{}{-}{-}\textquotesingle{}}\NormalTok{, label}\OperatorTok{=}\SpecialStringTok{f\textquotesingle{}Median = }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{median(data)}\SpecialCharTok{:.1f\}}\SpecialStringTok{\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.set\_xlabel(}\StringTok{\textquotesingle{}Value\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.set\_ylabel(}\StringTok{\textquotesingle{}Density\textquotesingle{}}\NormalTok{)}
+\NormalTok{    ax.set\_title(title)}
+\NormalTok{    ax.legend()}
+
+\NormalTok{plt.tight\_layout()}
+\NormalTok{plt.show()}
+\end{Highlighting}
+\end{Shaded}
+
+\centeredimage{figures/ch5_008.png}
+
+\subsubsection{Robust Estimators:
+Trimmed Mean and Winsorized Mean}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ImportTok{from}\NormalTok{ scipy.stats }\ImportTok{import}\NormalTok{ trim\_mean}
+
+\KeywordTok{def}\NormalTok{ winsorized\_mean(data, proportion}\OperatorTok{=}\FloatTok{0.1}\NormalTok{):}
+    \CommentTok{"""Winsorized mean: replace extreme values instead of removing"""}
+\NormalTok{    sorted\_data }\OperatorTok{=}\NormalTok{ np.sort(data)}
+\NormalTok{    n }\OperatorTok{=} \BuiltInTok{len}\NormalTok{(data)}
+\NormalTok{    k }\OperatorTok{=} \BuiltInTok{int}\NormalTok{(n }\OperatorTok{*}\NormalTok{ proportion)}
+\NormalTok{    winsorized }\OperatorTok{=}\NormalTok{ sorted\_data.copy()}
+\NormalTok{    winsorized[:k] }\OperatorTok{=}\NormalTok{ sorted\_data[k]}
+\NormalTok{    winsorized[}\OperatorTok{{-}}\NormalTok{k:] }\OperatorTok{=}\NormalTok{ sorted\_data[}\OperatorTok{{-}}\NormalTok{k}\OperatorTok{{-}}\DecValTok{1}\NormalTok{]}
+    \ControlFlowTok{return}\NormalTok{ np.mean(winsorized)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Robust Location Estimators (Contaminated Data):"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Estimator\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Value\textquotesingle{}}\SpecialCharTok{:\textless{}10\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Mean\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(contaminated\_data)}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Median\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{median(contaminated\_data)}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}10\% Trimmed Mean\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{trim\_mean(contaminated\_data, }\FloatTok{0.1}\NormalTok{)}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}10\% Winsorized Mean\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{winsorized\_mean(contaminated\_data, }\FloatTok{0.1}\NormalTok{)}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{50}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\CharTok{\textbackslash{}n}\SpecialStringTok{True center (clean data mean): }\SpecialCharTok{\{}\NormalTok{np}\SpecialCharTok{.}\NormalTok{mean(clean\_data)}\SpecialCharTok{:.2f\}}\SpecialStringTok{"}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Robust Location Estimators (Contaminated Data):
+==================================================
+Estimator                 Value     
+--------------------------------------------------
+Mean                      22.42     
+Median                    6.65      
+10% Trimmed Mean          9.22      
+10% Winsorized Mean       11.03     
+==================================================
+
+True center (clean data mean): 8.06
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsubsection{Bootstrap CI for Robust
+Estimators}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Bootstrap CIs for different estimators}
+\NormalTok{estimators }\OperatorTok{=}\NormalTok{ \{}
+    \StringTok{\textquotesingle{}Mean\textquotesingle{}}\NormalTok{: np.mean,}
+    \StringTok{\textquotesingle{}Median\textquotesingle{}}\NormalTok{: np.median,}
+    \StringTok{\textquotesingle{}10\% Trimmed Mean\textquotesingle{}}\NormalTok{: }\KeywordTok{lambda}\NormalTok{ x: trim\_mean(x, }\FloatTok{0.1}\NormalTok{),}
+    \StringTok{\textquotesingle{}10\% Winsorized Mean\textquotesingle{}}\NormalTok{: }\KeywordTok{lambda}\NormalTok{ x: winsorized\_mean(x, }\FloatTok{0.1}\NormalTok{)}
+\NormalTok{\}}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"Bootstrap 95\% CIs for Contaminated Data:"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\StringTok{\textquotesingle{}Estimator\textquotesingle{}}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}Estimate\textquotesingle{}}\SpecialCharTok{:\textless{}10\}}\SpecialStringTok{ }\SpecialCharTok{\{}\StringTok{\textquotesingle{}95\% CI\textquotesingle{}}\SpecialCharTok{:\textless{}20\}}\SpecialStringTok{"}\NormalTok{)}
+\BuiltInTok{print}\NormalTok{(}\StringTok{"{-}"}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+
+\ControlFlowTok{for}\NormalTok{ name, func }\KeywordTok{in}\NormalTok{ estimators.items():}
+\NormalTok{    estimate }\OperatorTok{=}\NormalTok{ func(contaminated\_data)}
+\NormalTok{    ci\_lower, ci\_upper, \_ }\OperatorTok{=}\NormalTok{ bootstrap\_percentile\_interval(contaminated\_data, statistic}\OperatorTok{=}\NormalTok{func)}
+    \BuiltInTok{print}\NormalTok{(}\SpecialStringTok{f"}\SpecialCharTok{\{}\NormalTok{name}\SpecialCharTok{:\textless{}25\}}\SpecialStringTok{ }\SpecialCharTok{\{}\NormalTok{estimate}\SpecialCharTok{:\textless{}10.2f\}}\SpecialStringTok{ [}\SpecialCharTok{\{}\NormalTok{ci\_lower}\SpecialCharTok{:.2f\}}\SpecialStringTok{, }\SpecialCharTok{\{}\NormalTok{ci\_upper}\SpecialCharTok{:.2f\}}\SpecialStringTok{]"}\NormalTok{)}
+
+\BuiltInTok{print}\NormalTok{(}\StringTok{"="}\OperatorTok{*}\DecValTok{60}\NormalTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{OutputBox}
+\begin{OutputVerb}
+Bootstrap 95% CIs for Contaminated Data:
+============================================================
+Estimator                 Estimate   95% CI              
+------------------------------------------------------------
+Mean                      22.42      [8.67, 40.91]
+Median                    6.65       [3.54, 9.33]
+10% Trimmed Mean          9.22       [5.26, 27.17]
+10% Winsorized Mean       11.03      [5.71, 38.00]
+============================================================
+\end{OutputVerb}
+\end{OutputBox}
+
+\subsection{Summary}
+
+\subsubsection{Key Takeaways:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Exact formulas} (t-interval)
+  work when:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Data are normally distributed (or n
+    is large enough)
+  \item
+    Estimating standard parameters
+    (mean)
+  \end{itemize}
+\item
+  \textbf{CLT approximation} works when:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Sample size is "large enough" (n ≥
+    30 often cited, but depends on
+    skewness)
+  \item
+    Distribution is not extremely skewed
+  \end{itemize}
+\item
+  \textbf{Bootstrap} is most flexible:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Works for any statistic
+  \item
+    No distributional assumptions
+  \item
+    Valid for complex estimators
+    (median, trimmed means, etc.)
+  \end{itemize}
+\item
+  \textbf{Robust estimators} (median,
+  trimmed mean) should be used when:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Data contain outliers
+  \item
+    Distribution is skewed
+  \item
+    Mean is not representative of
+    "typical" value
+  \end{itemize}
+\end{enumerate}
+
+\subsubsection{When to use what:}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5804}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.3996}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Scenario
+\end{minipage} &
+\begin{minipage}[b]{\linewidth}\raggedright
+Recommended Method
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Normal data, estimating mean & Exact
+t-interval \\
+Large n, any distribution & CLT
+z-interval \\
+Small n, skewed data & Bootstrap \\
+Any statistic (median, variance, etc.) &
+Bootstrap \\
+Data with outliers & Robust estimator +
+Bootstrap \\
+\end{longtable}
+
+\begin{exbox}[Practice material in the repository]
+The exercises above, with complete solutions, are in these notebooks:
+\begin{itemize}
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/4.-5.%20Probability%20Foundations%20and%20Estimation/exercises_probability_distributions.ipynb}{\texttt{exercises\_probability\_distributions.ipynb}} (exercises; solved version available)
+\item \href{https://github.com/gatocor/statistics_with_python/tree/main/4.-5.%20Probability%20Foundations%20and%20Estimation/confidence_interval_methods.ipynb}{\texttt{confidence\_interval\_methods.ipynb}}
+\end{itemize}
+\end{exbox}

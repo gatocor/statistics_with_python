@@ -1,0 +1,164 @@
+\chapter{Study Design}
+\label{ch:3}
+
+\begin{keybox}[Questions this chapter answers]
+\begin{itemize}
+\item What should I be aware of before, during and after designing a statistical experiment?
+\end{itemize}
+\end{keybox}
+
+\section{Concepts}
+
+\subsection{Experimental versus
+observational studies}
+
+In an \textbf{experimental study}, the
+assignment of conditions is under our
+control, the groups are comparable by
+design, and randomisation breaks many
+spurious associations. In an
+\textbf{observational study}, we have no
+control over the assignment, the groups
+may differ in many hidden ways, and
+correlation and conditioning must do
+much more of the work. The type of study
+determines how strong the conclusions we
+can draw are.
+
+\subsection{Bias}
+
+Bias is a \emph{systematic} distortion,
+not random noise, and therefore it does
+not average out with more data. Common
+types are:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Selection bias}: who appears
+  in the data.
+\item
+  \textbf{Measurement bias}: how the
+  variables are recorded.
+\item
+  \textbf{Survivorship bias}: who
+  remains observable.
+\item
+  \textbf{Reporting bias}: what is
+  missing or censored.
+\end{itemize}
+
+\subsection{Randomisation and blocking}
+
+Randomisation and blocking are
+techniques to balance known and unknown
+factors that could bias a comparison.
+\textbf{Randomisation} assigns
+conditions by chance, not by choice.
+\textbf{Blocking} groups similar units
+before randomising within each group.
+Neither technique solves measurement
+bias (bad sensors, bad labels),
+attrition bias (who drops out) or
+non-compliance (people not following
+their assignment).
+
+As an example, consider testing whether
+a new anti-inflammatory drug reduces
+C-reactive protein (CRP) levels, when
+disease severity (mild, moderate or
+severe) also affects baseline CRP.
+Simple randomisation ignores severity
+and can leave the drug and placebo
+groups unbalanced; stratified
+randomisation (blocking by severity)
+guarantees the same severity
+distribution in both groups. Blocking
+reduces variance and therefore requires
+smaller sample sizes.
+
+\subsection{Confounders}
+
+A \emph{confounder} is a variable
+related to several of the variables of
+interest, so that it mixes distinct
+situations together. Confounding
+produces Simpson\textquotesingle s
+paradox, misleading correlations and
+unstable conditional relationships. It
+can be mitigated by randomisation and
+blocking, by conditioning, and by other
+statistical techniques such as the
+regression models of Chapter 7. A word
+of caution: conditioning on a variable
+that itself depends on the variables
+being tested can \emph{create} spurious
+correlations.
+
+\subsection{Handling outliers: trimming
+versus winsorising}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Trimming} removes the extreme
+  observations entirely (for example,
+  dropping the top and bottom 1\% of
+  values). It is simple, limits the
+  influence of extremes and is
+  transparent if documented, but it
+  reduces the sample size, can bias
+  estimates, throws away real data and
+  silently changes the population being
+  studied.
+\item
+  \textbf{Winsorising} keeps all
+  observations but caps the extreme
+  values (for example, values above the
+  99th percentile are set to the 99th
+  percentile). It keeps the sample size,
+  limits the leverage of extremes and is
+  often more stable than trimming, but
+  it alters real values, hides the true
+  extremes and is still arbitrary if not
+  justified.
+\end{itemize}
+
+\subsection{Pre-registering analysis
+plans}
+
+Pre-registration means deciding what you
+will do \emph{before} seeing the
+answers: which variables matter, which
+comparisons you will report, how you
+will clean the data and handle outliers,
+and which analyses are confirmatory and
+which exploratory. Patterns discovered
+during exploratory analysis must be
+validated on data that did not influence
+their discovery.
+
+\subsection{Audit trails and data
+provenance}
+
+\emph{Data provenance} answers the
+question "where did these data come
+from?": how they were collected, by
+whom, under which conditions, with which
+instruments and with which known
+limitations. If you do not know this,
+you do not know what the data can
+support, and no amount of statistics can
+rescue them. An \emph{audit trail}
+answers "what happened to the data?": it
+is a complete record of filtering,
+exclusions, transformations, recoding,
+imputations and modelling decisions, so
+that anyone can see how the raw data
+became the results.
+
+\begin{exbox}[Practice material in the repository]
+Test your intuition on the different sources of bias with the quiz \emph{What is my bias?}
+(\texttt{3.~Study Design/quiz\_what\_is\_my\_bias.pdf}), and revisit the association project of Chapter~2 with a
+critical eye on study design (\texttt{3.~Study Design/project\_gene\_expression\_association.ipynb}).
+\end{exbox}
